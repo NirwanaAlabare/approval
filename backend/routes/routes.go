@@ -2,8 +2,8 @@ package routes
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"approval-app/backend/config"
 	"approval-app/backend/controllers"
 	"approval-app/backend/middlewares"
 
@@ -11,20 +11,23 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger" // gin-swagger middleware
 )
 
-func SetupRouter(db *gorm.DB) *gin.Engine {
+func SetupRouter(dbs config.Connections) *gin.Engine {
 	r := gin.Default()
 
-	// set db to gin context
+	// Set both databases in Gin context
 	r.Use(func(c *gin.Context) {
-		c.Set("db", db)
+		c.Set("db", dbs.Primary) // Keeps existing controllers working
+		c.Set("db_nds", dbs.NDS) // Auth (users, roles) lives here
+		c.Next()
 	})
 
-	r.POST("/register", controllers.Register)
+	// Auth uses NDS accounts. Users are created in NDS, so there is no /register.
 	r.POST("/login", controllers.Login)
 
-	changePasswordMiddlewareRoute := r.Group("/change-password")
-	changePasswordMiddlewareRoute.Use(middlewares.JwtAuthMiddleware())
-	changePasswordMiddlewareRoute.PATCH("/", controllers.ChangePassword)
+	auth := r.Group("/")
+	auth.Use(middlewares.JwtAuthMiddleware())
+	auth.GET("/me", controllers.CurrentUser)
+	auth.PATCH("/change-password", controllers.ChangePassword)
 
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 

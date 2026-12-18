@@ -13,22 +13,14 @@ definitions:
     properties:
       password:
         type: string
+      remember:
+        description: 'Remember me: true = long-lived token (REMEMBER_TOKEN_DAYS),
+          false = TOKEN_HOUR_LIFESPAN.'
+        example: false
+        type: boolean
       username:
         type: string
     required:
-    - password
-    - username
-    type: object
-  controllers.RegisterInput:
-    properties:
-      email:
-        type: string
-      password:
-        type: string
-      username:
-        type: string
-    required:
-    - email
     - password
     - username
     type: object
@@ -44,7 +36,8 @@ info:
 paths:
   /change-password:
     patch:
-      description: change password.
+      description: Change the password of the NDS account (the same password is used
+        to log in to NDS).
       parameters:
       - description: the body to change password
         in: body
@@ -52,19 +45,13 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/controllers.ChangePasswordInput'
-      - description: 'Authorization. How to input in swagger : ''Bearer <insert_your_token_here>'''
-        in: header
-        name: Authorization
-        required: true
-        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: boolean
+            additionalProperties: true
             type: object
       security:
       - BearerToken: []
@@ -73,7 +60,8 @@ paths:
       - Account
   /login:
     post:
-      description: Logging in to get jwt token to access admin or user api by roles.
+      description: 'Log in with an NDS account to get a jwt token. Set "remember":
+        true for a long-lived token (remember me).'
       parameters:
       - description: the body to login a user
         in: body
@@ -92,16 +80,9 @@ paths:
       summary: Login as as user.
       tags:
       - Auth
-  /register:
-    post:
-      description: registering a user from public access.
-      parameters:
-      - description: the body to register a user
-        in: body
-        name: Body
-        required: true
-        schema:
-          $ref: '#/definitions/controllers.RegisterInput'
+  /me:
+    get:
+      description: Returns the NDS account and its roles for the given token.
       produces:
       - application/json
       responses:
@@ -110,7 +91,15 @@ paths:
           schema:
             additionalProperties: true
             type: object
-      summary: Register a user.
+      security:
+      - BearerToken: []
+      summary: Get the logged in user.
       tags:
-      - Auth
+      - Account
+securityDefinitions:
+  BearerToken:
+    description: 'Type: Bearer <token> (a bare token without "Bearer " also works)'
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

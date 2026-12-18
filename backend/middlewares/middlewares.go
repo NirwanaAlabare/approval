@@ -12,42 +12,33 @@ import (
 
 func JwtAuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		err := token.TokenValid(c)
-		if err != nil {
-			c.String(http.StatusUnauthorized, err.Error())
-			c.Abort()
+		if err := token.TokenValid(c); err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		c.Next()
 	}
 }
 
+// JwtAuthMiddleware_Admin allows only NDS users whose type is admin or superadmin,
+// the same rule as the IsAdmin middleware in NDS.
 func JwtAuthMiddleware_Admin() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		err := token.TokenValid(c)
-		if err != nil {
-			c.String(http.StatusUnauthorized, err.Error())
-			c.Abort()
-			return
-		}
+		db := c.MustGet("db_nds").(*gorm.DB)
 
-		db := c.MustGet("db").(*gorm.DB)
-		user_id, err := token.ExtractTokenID(c)
-
+		userID, err := token.ExtractTokenID(c)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 
-		u, err := models.GetUserByID(db, user_id)
-
+		u, err := models.GetUserByID(db, userID)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 
-		var role models.Role
-		if err := db.First(&role, u.RoleID).Error; err != nil || role.Name != "admin" {
+		if !u.IsAdmin() {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "admin only"})
 			return
 		}
