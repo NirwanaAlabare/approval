@@ -19,31 +19,36 @@ import (
 
 // @termsOfService http://swagger.io/terms/
 
+// @securityDefinitions.apikey BearerToken
+// @in header
+// @name Authorization
+// @description Type: Bearer <token> (a bare token without "Bearer " also works)
+
 func main() {
-	// for load godotenv
+	// Load .env in development
 	environment := utils.Getenv("ENVIRONMENT", "development")
-
 	if environment == "development" {
-		err := godotenv.Load()
-
-		if err != nil {
+		if err := godotenv.Load(); err != nil {
 			log.Fatal("Error loading .env file")
 		}
 	}
 
-	// programmatically set swagger info
+	// Programmatically set Swagger info
 	docs.SwaggerInfo.Title = "Swagger Example API"
 	docs.SwaggerInfo.Description = "Starter API."
 	docs.SwaggerInfo.Version = "1.0"
-	docs.SwaggerInfo.Host = utils.Getenv("SWAGGER_HOST", "localhost:8080")
+	// Empty host = Swagger UI calls the same host the page was opened from
+	// (localhost, 127.0.0.1 or LAN IP all work). Set SWAGGER_HOST only to force one.
+	docs.SwaggerInfo.Host = utils.Getenv("SWAGGER_HOST", "")
 	docs.SwaggerInfo.Schemes = []string{"http", "https"}
 
-	// database connection
-	db := config.ConnectDatabase()
-	sqlDB, _ := db.DB()
-	defer sqlDB.Close()
+	// Connect both databases
+	dbs := config.ConnectDatabases()
+	defer dbs.Close() // If you didn't add Close(), close dbs.Primary and dbs.NDS individually
 
-	// router
-	r := routes.SetupRouter(db)
-	r.Run()
+	// Router
+	r := routes.SetupRouter(dbs)
+	if err := r.Run(); err != nil {
+		log.Fatalf("Server failed to start: %v", err)
+	}
 }

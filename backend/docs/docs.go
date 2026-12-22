@@ -31,7 +31,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "change password.",
+                "description": "Change the password of the NDS account (the same password is used to log in to NDS).",
                 "produces": [
                     "application/json"
                 ],
@@ -48,13 +48,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/controllers.ChangePasswordInput"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Authorization. How to input in swagger : 'Bearer \u003cinsert_your_token_here\u003e'",
-                        "name": "Authorization",
-                        "in": "header",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -62,9 +55,7 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "boolean"
-                            }
+                            "additionalProperties": true
                         }
                     }
                 }
@@ -72,7 +63,7 @@ const docTemplate = `{
         },
         "/login": {
             "post": {
-                "description": "Logging in to get jwt token to access admin or user api by roles.",
+                "description": "Log in with an NDS account to get a jwt token. Set \"remember\": true for a long-lived token (remember me).",
                 "produces": [
                     "application/json"
                 ],
@@ -102,27 +93,21 @@ const docTemplate = `{
                 }
             }
         },
-        "/register": {
-            "post": {
-                "description": "registering a user from public access.",
+        "/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Returns the NDS account and its roles for the given token.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "Auth"
+                    "Account"
                 ],
-                "summary": "Register a user.",
-                "parameters": [
-                    {
-                        "description": "the body to register a user",
-                        "name": "Body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/controllers.RegisterInput"
-                        }
-                    }
-                ],
+                "summary": "Get the logged in user.",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -161,29 +146,23 @@ const docTemplate = `{
                 "password": {
                     "type": "string"
                 },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "controllers.RegisterInput": {
-            "type": "object",
-            "required": [
-                "email",
-                "password",
-                "username"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
+                "remember": {
+                    "description": "Remember me: true = long-lived token (REMEMBER_TOKEN_DAYS), false = TOKEN_HOUR_LIFESPAN.",
+                    "type": "boolean",
+                    "example": false
                 },
                 "username": {
                     "type": "string"
                 }
             }
+        }
+    },
+    "securityDefinitions": {
+        "BearerToken": {
+            "description": "Type: Bearer \u003ctoken\u003e (a bare token without \"Bearer \" also works)",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
         }
     }
 }`

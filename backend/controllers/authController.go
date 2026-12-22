@@ -3,7 +3,9 @@ package controllers
 import (
 	"approval-app/backend/models"
 	"approval-app/backend/utils/token"
-	"fmt"
+	"errors"
+	"io"
+	"log"
 	"net/http"
 	"time"
 
@@ -13,182 +15,147 @@ import (
 )
 
 type LoginInput struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
-}
-
-type RegisterInput struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
-	Email    string `json:"email" binding:"required"`
+	Username string `json:"username" form:"username" binding:"required"`
+	Password string `json:"password" form:"password" binding:"required"`
+	// Remember me: true = long-lived token (REMEMBER_TOKEN_DAYS), false = TOKEN_HOUR_LIFESPAN.
+	Remember bool `json:"remember" form:"remember" example:"false"`
 }
 
 type ChangePasswordInput struct {
-	OldPassword string `json:"old_password" binding:"required"`
-	Password    string `json:"password" binding:"required"`
+	OldPassword string `json:"old_password" form:"old_password" binding:"required"`
+	Password    string `json:"password" form:"password" binding:"required"`
 }
 
 // LoginUser godoc
 // @Summary Login as as user.
-// @Description Logging in to get jwt token to access admin or user api by roles.
+// @Description Log in with an NDS account to get a jwt token. Set "remember": true for a long-lived token (remember me).
 // @Tags Auth
 // @Param Body body LoginInput true "the body to login a user"
 // @Produce json
 // @Success 200 {object} map[string]interface{}
 // @Router /login [post]
 func Login(c *gin.Context) {
-	db := c.MustGet("db").(*gorm.DB)
+	db := c.MustGet("db_nds").(*gorm.DB)
 	var input LoginInput
 
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := c.ShouldBind(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": bindError(err)})
 		return
 	}
 
-	u := models.User{}
-
-	u.Username = input.Username
-	u.Password = input.Password
-
-	token, err := models.LoginCheck(u.Username, u.Password, db)
-
+	u, err := models.LoginCheck(input.Username, input.Password, db)
 	if err != nil {
-		fmt.Println(err)
-		c.JSON(http.StatusBadRequest, gin.H{"error": "username or password is incorrect."})
+		log.Printf("login failed for %q: %v", input.Username, err)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "username or password is incorrect."})
 		return
 	}
 
-	user := map[string]string{
+	tok, expiresAt, err := token.GenerateToken(u.ID, input.Remember)
+	if err != nil {
+		log.Printf("token generation failed: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create token"})
+		return
+	}
+
+	user := gin.H{
+		"id":       u.ID,
+		"name":     u.Name,
 		"username": u.Username,
+		"type":     u.Type,
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "login success", "user": user, "token": token})
-
-}
-
-// Register godoc
-// @Summary Register a user.
-// @Description registering a user from public access.
-// @Tags Auth
-// @Param Body body RegisterInput true "the body to register a user"
-// @Produce json
-// @Success 200 {object} map[string]interface{}
-// @Router /register [post]
-func Register(c *gin.Context) {
-	db := c.MustGet("db").(*gorm.DB)
-	var input RegisterInput
-
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	u := models.User{}
-	var role models.Role
-
-	u.Username = input.Username
-	u.Email = input.Email
-	u.Password = input.Password
-
-	// Public registration always gets the "user" role; admins are never self-registered.
-	if err := db.Where("name = ?", "user").First(&role).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Role not found!"})
-		return
-	}
-	u.RoleID = role.ID
-
-	_, err := u.SaveUser(db)
-
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	user := map[string]string{
-		"username": input.Username,
-	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "registration success", "user": user})
-
+	c.JSON(http.StatusOK, gin.H{
+		"message":    "login success",
+		"user":       user,
+		"token":      tok,
+		"remember":   input.Remember,
+		"expires_at": expiresAt.Format(time.RFC3339),
+	})
 }
 
 // ChangePassword godoc
 // @Summary Change password.
-// @Description change password.
+// @Description Change the password of the NDS account (the same password is used to log in to NDS).
 // @Tags Account
 // @Param Body body ChangePasswordInput true "the body to change password"
-// @Param Authorization header string true "Authorization. How to input in swagger : 'Bearer <insert_your_token_here>'"
 // @Security BearerToken
 // @Produce json
-// @Success 200 {object} map[string]boolean
+// @Success 200 {object} map[string]interface{}
 // @Router /change-password [patch]
 func ChangePassword(c *gin.Context) {
+	db := c.MustGet("db_nds").(*gorm.DB)
 
-	db := c.MustGet("db").(*gorm.DB)
-	// Get model if exist
-	var user models.User
-
-	user_id, err := token.ExtractTokenID(c)
+	userID, err := token.ExtractTokenID(c)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	if err := db.Where("id = ?", user_id).First(&user).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Record not found!"})
-		return
-	}
-
-	// Validate input
 	var input ChangePasswordInput
-	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := c.ShouldBind(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": bindError(err)})
 		return
 	}
 
-	old_password := input.OldPassword
-
-	old_u, err := models.GetUserByID(db, user_id)
+	user, err := models.GetUserByID(db, userID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(old_u.Password), []byte(old_password)); err != nil {
+	if err := models.VerifyPassword(input.OldPassword, user.Password); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Old Password Incorrect!"})
 		return
 	}
 
-	hashedPassword, errPassword := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
-	if errPassword != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": errPassword.Error()})
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	var updatedInput models.User
-	updatedInput.Password = string(hashedPassword)
-	updatedInput.UpdatedAt = time.Now()
+	// Only touch password and updated_at; never write other NDS columns.
+	if err := db.Model(&models.User{}).Where("id = ?", user.ID).Updates(map[string]interface{}{
+		"password":   string(hashedPassword),
+		"updated_at": time.Now(),
+	}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
-	db.Model(&user).Updates(updatedInput)
-
-	c.JSON(http.StatusOK, gin.H{"data": user})
+	c.JSON(http.StatusOK, gin.H{"message": "password updated"})
 }
 
+// CurrentUser godoc
+// @Summary Get the logged in user.
+// @Description Returns the NDS account and its roles for the given token.
+// @Tags Account
+// @Security BearerToken
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Router /me [get]
 func CurrentUser(c *gin.Context) {
-	db := c.MustGet("db").(*gorm.DB)
-	user_id, err := token.ExtractTokenID(c)
+	db := c.MustGet("db_nds").(*gorm.DB)
 
+	userID, err := token.ExtractTokenID(c)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	u, err := models.GetUserByID(db, user_id)
-
+	u, err := models.GetUserByID(db, userID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": u})
+}
+
+// bindError turns an empty body (io.EOF) into a readable message.
+func bindError(err error) string {
+	if errors.Is(err, io.EOF) {
+		return "request body is empty: send JSON (Content-Type: application/json) or form data"
+	}
+	return err.Error()
 }
