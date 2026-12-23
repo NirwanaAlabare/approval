@@ -27,7 +27,7 @@ export function PasswordInput({ value, onChange, placeholder, autoComplete = 'cu
       <button
         type="button"
         className="show-password-button"
-        aria-label={passwordIsVisible ? 'Sembunyikan password' : 'Tampilkan password'}
+        aria-label={passwordIsVisible ? 'Hide password' : 'Show password'}
         onClick={() => setPasswordIsVisible((wasVisible) => !wasVisible)}
       >
         {passwordIsVisible ? <EyeOffIcon size={19} /> : <EyeIcon size={19} />}

@@ -10,14 +10,14 @@ export function ChangePasswordPage() {
         <span>
           <ArrowLeftIcon />
         </span>
-        Kembali
+        Back
       </Link>
 
       <section className="panel narrow-panel">
-        <h1 className="panel-title">Ganti Password</h1>
+        <h1 className="panel-title">Change Password</h1>
         <p className="panel-subtitle">
-          Pakai password yang mudah kamu ingat tapi sulit ditebak orang lain. Password ini juga dipakai untuk login ke
-          NDS.
+          Choose a password that is easy for you to remember but hard for others to guess. This password is also used
+          to sign in to NDS.
         </p>
 
         <ChangePasswordForm />

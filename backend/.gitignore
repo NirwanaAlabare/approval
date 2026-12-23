@@ -1,1 +1,11 @@
+# Rahasia lokal (password database, API_SECRET): jangan pernah di-commit.
+# Contoh isinya ada di .env.example.
 .env
+.env.*
+!.env.example
+
+# Hasil build Go dan log
+*.exe
+/backend
+*.log
+tmp/

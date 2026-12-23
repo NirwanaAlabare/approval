@@ -42,9 +42,9 @@ func main() {
 	docs.SwaggerInfo.Host = utils.Getenv("SWAGGER_HOST", "")
 	docs.SwaggerInfo.Schemes = []string{"http", "https"}
 
-	// Connect both databases
+	// Connect all databases (primary, NDS, SignalBit)
 	dbs := config.ConnectDatabases()
-	defer dbs.Close() // If you didn't add Close(), close dbs.Primary and dbs.NDS individually
+	defer dbs.Close()
 
 	// Router
 	r := routes.SetupRouter(dbs)

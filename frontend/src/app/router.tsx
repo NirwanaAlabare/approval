@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
 import { MainLayout } from '@/layouts/MainLayout'
+import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherListPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -25,7 +26,8 @@ export const router = createBrowserRouter([
         element: <MainLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
-          { path: '/ganti-password', element: <ChangePasswordPage /> },
+          { path: '/approval/payment-voucher-list', element: <ApprovalPaymentVoucherListPage /> },
+          { path: '/change-password', element: <ChangePasswordPage /> },
         ],
       },
     ],

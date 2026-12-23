@@ -11,7 +11,7 @@ export function useAuthentication(): AuthenticationState {
   const authenticationState = useContext(AuthenticationContext)
 
   if (authenticationState === null) {
-    throw new Error('useAuthentication() hanya bisa dipakai di dalam <AuthenticationProvider>.')
+    throw new Error('useAuthentication() can only be used inside <AuthenticationProvider>.')
   }
 
   return authenticationState

@@ -3,16 +3,7 @@ import { Link } from 'react-router'
 
 import { ChevronRightIcon, LockIcon, LogOutIcon } from '@/components/icons'
 import { useAuthentication } from '@/features/auth'
-
-/** Ambil huruf depan dari dua kata pertama nama, misalnya "Sifa Maryam" menjadi "SM". */
-function getInitialsOfName(fullName: string) {
-  return fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('')
-}
+import { getInitialsOfName } from '@/lib/getInitialsOfName'
 
 /** Avatar di pojok kanan atas. Kalau diklik, muncul menu Ganti Password dan Keluar. */
 export function ProfileMenu() {
@@ -44,7 +35,7 @@ export function ProfileMenu() {
   if (!loggedInUser) return null
 
   const initials = getInitialsOfName(loggedInUser.name)
-  const accessTypeLabel = loggedInUser.accessType ?? 'Pengguna'
+  const accessTypeLabel = loggedInUser.accessType ?? 'User'
 
   return (
     <div ref={profileMenuElement} className={menuIsOpen ? 'profile-menu is-open' : 'profile-menu'}>
@@ -73,7 +64,7 @@ export function ProfileMenu() {
           </div>
 
           <Link
-            to="/ganti-password"
+            to="/change-password"
             className="profile-menu-item"
             role="menuitem"
             onClick={() => setMenuIsOpen(false)}
@@ -82,8 +73,8 @@ export function ProfileMenu() {
               <LockIcon size={20} />
             </span>
             <span className="profile-menu-text">
-              Ganti Password
-              <small>Perbarui password login kamu</small>
+              Change password
+              <small>Update your sign-in password</small>
             </span>
             <ChevronRightIcon size={16} />
           </Link>
@@ -92,7 +83,7 @@ export function ProfileMenu() {
             <span className="profile-menu-icon">
               <LogOutIcon size={20} />
             </span>
-            Keluar
+            Sign out
           </button>
         </div>
       )}

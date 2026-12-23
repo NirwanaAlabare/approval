@@ -1,0 +1,10 @@
+# Berlaku untuk seluruh repo. Aturan khusus ada di backend/.gitignore dan frontend/.gitignore.
+
+# Pengaturan editor dan file sistem
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Pengaturan pribadi Claude Code
+.claude/settings.local.json

@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => {
     },
 
     server: {
+      // Supaya bisa dibuka dari perangkat lain di jaringan yang sama (HP, tablet, laptop lain)
+      // lewat IP PC ini, misalnya http://<IP-PC>:5173. Tanpa ini hanya bisa lewat localhost.
+      host: true,
       proxy: {
         // Semua request ke /api/... diteruskan ke backend Go tanpa awalan /api.
         // Contoh: /api/login -> http://localhost:8081/login

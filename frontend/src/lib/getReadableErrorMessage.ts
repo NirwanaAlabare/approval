@@ -16,15 +16,15 @@ export function getReadableErrorMessage(error: unknown): string {
 
     const backendDidNotRespond = error.response === undefined
     if (backendDidNotRespond) {
-      return 'Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.'
+      return 'Cannot reach the server. Make sure the backend is running.'
     }
 
-    return `Server mengalami masalah (kode ${error.response?.status}).`
+    return `The server ran into a problem (code ${error.response?.status}).`
   }
 
   if (error instanceof Error) {
     return error.message
   }
 
-  return 'Terjadi kesalahan yang tidak terduga.'
+  return 'Something unexpected went wrong.'
 }

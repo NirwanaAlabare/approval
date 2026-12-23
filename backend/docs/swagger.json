@@ -13,6 +13,182 @@
         }
     },
     "paths": {
+        "/approval/overview": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "For the navbar badge and the dashboard. Any signed-in user may call it: without the \"Approval Payment Voucher List\" menu it answers has_access false instead of 403, so pages do not log errors.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment Voucher List"
+                ],
+                "summary": "What is waiting for the signed-in user's approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-voucher-lists": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "SignalBit Payment Voucher Lists with status Draft, oldest first. Needs the \"Approval Payment Voucher List\" menu in SignalBit useraccess for the NDS username.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment Voucher List"
+                ],
+                "summary": "List Payment Voucher Lists waiting for approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-voucher-lists/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be approved.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment Voucher List"
+                ],
+                "summary": "Approve Payment Voucher Lists.",
+                "parameters": [
+                    {
+                        "description": "PVL numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PaymentVoucherListActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-voucher-lists/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers become available for a new PVL.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment Voucher List"
+                ],
+                "summary": "Cancel Payment Voucher Lists.",
+                "parameters": [
+                    {
+                        "description": "PVL numbers to cancel (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PaymentVoucherListActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-voucher-lists/details": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The rows of a PVL that are not cancelled. pl_number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment Voucher List"
+                ],
+                "summary": "Payment vouchers inside one Payment Voucher List.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "PVL-PV/0926/00005",
+                        "description": "Payment Voucher List number",
+                        "name": "pl_number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/change-password": {
             "patch": {
                 "security": [
@@ -142,6 +318,25 @@
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.PaymentVoucherListActionInput": {
+            "type": "object",
+            "required": [
+                "pl_numbers"
+            ],
+            "properties": {
+                "pl_numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "PVL-PV/0926/00005"
+                    ]
                 }
             }
         }

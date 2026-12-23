@@ -14,25 +14,29 @@ import (
 )
 
 type Connections struct {
-	Primary *gorm.DB
-	NDS     *gorm.DB
+	Primary   *gorm.DB
+	NDS       *gorm.DB
+	SignalBit *gorm.DB
 }
 
 func ConnectDatabases() Connections {
 	env := utils.Getenv("ENVIRONMENT", "development")
 
-	// Env keys: DATABASE_HOST, ... for primary; DATABASE_HOST_NDS, ... for NDS
+	// Env keys: DATABASE_HOST, ... for primary; DATABASE_HOST_NDS, ... for NDS;
+	// DATABASE_HOST_SIGNALBIT, ... for SignalBit
 	primary := openMySQLConnection(env, "", "root", "", "127.0.0.1", "3306", "approval")
 	nds := openMySQLConnection(env, "_NDS", "root", "", "127.0.0.1", "3306", "laravel_nds")
+	signalBit := openMySQLConnection(env, "_SIGNALBIT", "root", "", "127.0.0.1", "3306", "signalbit_bk_sep26")
 
 	return Connections{
-		Primary: primary,
-		NDS:     nds,
+		Primary:   primary,
+		NDS:       nds,
+		SignalBit: signalBit,
 	}
 }
 
 func (c Connections) Close() {
-	for name, db := range map[string]*gorm.DB{"primary": c.Primary, "NDS": c.NDS} {
+	for name, db := range map[string]*gorm.DB{"primary": c.Primary, "NDS": c.NDS, "SignalBit": c.SignalBit} {
 		if db == nil {
 			continue
 		}

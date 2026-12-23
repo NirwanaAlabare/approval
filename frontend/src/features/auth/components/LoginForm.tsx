@@ -23,6 +23,7 @@ export function LoginForm() {
   const [loginForm, setLoginForm] = useState<LoginFormValues>(EMPTY_LOGIN_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [forgotPasswordHelpIsShown, setForgotPasswordHelpIsShown] = useState(false)
 
   function updateLoginForm(changes: Partial<LoginFormValues>) {
     setLoginForm((previousLoginForm) => ({ ...previousLoginForm, ...changes }))
@@ -50,7 +51,7 @@ export function LoginForm() {
           <UserIcon size={19} />
           <input
             type="text"
-            placeholder="Masukkan username"
+            placeholder="Enter your username"
             autoComplete="username"
             autoFocus
             required
@@ -63,20 +64,37 @@ export function LoginForm() {
       <label className="form-field">
         <span>Password</span>
         <PasswordInput
-          placeholder="Masukkan password"
+          placeholder="Enter your password"
           value={loginForm.password}
           onChange={(newPassword) => updateLoginForm({ password: newPassword })}
         />
       </label>
 
-      <label className="form-checkbox">
-        <input
-          type="checkbox"
-          checked={loginForm.rememberMe}
-          onChange={(event) => updateLoginForm({ rememberMe: event.target.checked })}
-        />
-        <span>Ingat saya</span>
-      </label>
+      <div className="login-options">
+        <label className="form-checkbox">
+          <input
+            type="checkbox"
+            checked={loginForm.rememberMe}
+            onChange={(event) => updateLoginForm({ rememberMe: event.target.checked })}
+          />
+          <span>Remember me</span>
+        </label>
+        <button
+          type="button"
+          className="forgot-password-link"
+          aria-expanded={forgotPasswordHelpIsShown}
+          aria-controls="forgot-password-help"
+          onClick={() => setForgotPasswordHelpIsShown((wasShown) => !wasShown)}
+        >
+          Forgot password?
+        </button>
+      </div>
+
+      {forgotPasswordHelpIsShown && (
+        <p id="forgot-password-help" className="forgot-password-help">
+          Password resets are handled by the IT team. Contact IT and mention your NDS username.
+        </p>
+      )}
 
       {errorMessage && (
         <p className="alert alert-error" role="alert">
@@ -88,11 +106,11 @@ export function LoginForm() {
         {isSubmitting ? (
           <>
             <span className="spinner" />
-            Memeriksa...
+            Signing in...
           </>
         ) : (
           <>
-            Masuk
+            Sign in
             <ArrowRightIcon />
           </>
         )}

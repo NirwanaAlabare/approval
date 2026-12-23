@@ -79,6 +79,14 @@ export function ArrowLeftIcon(properties: IconProperties) {
   )
 }
 
+export function ChevronLeftIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M15 6l-6 6 6 6" />
+    </IconFrame>
+  )
+}
+
 export function ChevronRightIcon(properties: IconProperties) {
   return (
     <IconFrame {...properties}>
@@ -92,6 +100,177 @@ export function LogOutIcon(properties: IconProperties) {
     <IconFrame {...properties}>
       <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
       <path d="M10 17l-5-5 5-5M5 12h11" />
+    </IconFrame>
+  )
+}
+
+export function CheckIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </IconFrame>
+  )
+}
+
+export function XIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </IconFrame>
+  )
+}
+
+export function SearchIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </IconFrame>
+  )
+}
+
+export function RefreshIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
+      <path d="M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
+      <path d="M20 20v-4h-4" />
+    </IconFrame>
+  )
+}
+
+export function FileStackIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M8 3h7l4 4v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M15 3v4h4M9.5 12h6M9.5 15.5h4" />
+      <path d="M3 8v11a2 2 0 0 0 2 2h9" />
+    </IconFrame>
+  )
+}
+
+export function ClockIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </IconFrame>
+  )
+}
+
+export function ClipboardCheckIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="5" y="4" width="14" height="17" rx="2.5" />
+      <path d="M9 4.5V3h6v1.5M9 13l2 2 4-4" />
+    </IconFrame>
+  )
+}
+
+export function ShieldIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+      <path d="M12 9v4M12 16.5v.01" />
+    </IconFrame>
+  )
+}
+
+export function AlertTriangleIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M10.3 4.3L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9.5v4M12 17v.01" />
+    </IconFrame>
+  )
+}
+
+export function DashboardIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </IconFrame>
+  )
+}
+
+export function MenuIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </IconFrame>
+  )
+}
+
+export function FileTextIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </IconFrame>
+  )
+}
+
+export function ChevronUpIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M6 15l6-6 6 6" />
+    </IconFrame>
+  )
+}
+
+export function ChevronDownIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M6 9l6 6 6-6" />
+    </IconFrame>
+  )
+}
+
+export function HomeIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+    </IconFrame>
+  )
+}
+
+/** Dompet: ikon grup modul Finance. */
+export function WalletIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M4 7a2 2 0 0 1 2-2h11v4" />
+      <path d="M4 7v11a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z" />
+      <path d="M16 14.5h.01" />
+    </IconFrame>
+  )
+}
+
+export function CalendarIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+    </IconFrame>
+  )
+}
+
+/** Dua panah atas-bawah: tombol urutkan. */
+export function SortIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
+    </IconFrame>
+  )
+}
+
+/** Jari menekan: petunjuk "tekan lama untuk memilih". */
+export function HandPressIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V9a1.5 1.5 0 0 1 3 0v2M15 11a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-2L9 14" />
     </IconFrame>
   )
 }

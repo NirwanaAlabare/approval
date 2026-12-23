@@ -4,10 +4,10 @@ export function PageNotFound() {
   return (
     <div className="center-page">
       <div className="panel">
-        <h1 className="panel-title">Halaman tidak ditemukan</h1>
-        <p className="panel-subtitle">Alamat yang kamu buka tidak ada.</p>
+        <h1 className="panel-title">Page not found</h1>
+        <p className="panel-subtitle">The address you opened does not exist.</p>
         <Link to="/" className="button button-primary">
-          Kembali ke beranda
+          Back to dashboard
         </Link>
       </div>
     </div>

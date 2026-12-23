@@ -30,7 +30,7 @@ export function ChangePasswordForm() {
 
     const confirmationDoesNotMatch = passwordForm.newPassword !== passwordForm.newPasswordConfirmation
     if (confirmationDoesNotMatch) {
-      setErrorMessage('Konfirmasi password baru tidak sama dengan password baru.')
+      setErrorMessage('The confirmation does not match the new password.')
       return
     }
 
@@ -38,7 +38,7 @@ export function ChangePasswordForm() {
 
     try {
       await changePasswordOfLoggedInUser(passwordForm)
-      setSuccessMessage('Password berhasil diganti. Gunakan password baru saat login berikutnya.')
+      setSuccessMessage('Password changed. Use your new password the next time you sign in.')
       setPasswordForm(EMPTY_CHANGE_PASSWORD_FORM)
     } catch (error) {
       setErrorMessage(getReadableErrorMessage(error))
@@ -53,18 +53,18 @@ export function ChangePasswordForm() {
       {successMessage && <p className="alert alert-success">{successMessage}</p>}
 
       <label className="form-field">
-        <span>Password saat ini</span>
+        <span>Current password</span>
         <PasswordInput
-          placeholder="Masukkan password saat ini"
+          placeholder="Enter your current password"
           value={passwordForm.currentPassword}
           onChange={(newValue) => updatePasswordForm({ currentPassword: newValue })}
         />
       </label>
 
       <label className="form-field">
-        <span>Password baru</span>
+        <span>New password</span>
         <PasswordInput
-          placeholder="Masukkan password baru"
+          placeholder="Enter a new password"
           autoComplete="new-password"
           value={passwordForm.newPassword}
           onChange={(newValue) => updatePasswordForm({ newPassword: newValue })}
@@ -72,9 +72,9 @@ export function ChangePasswordForm() {
       </label>
 
       <label className="form-field">
-        <span>Ulangi password baru</span>
+        <span>Confirm new password</span>
         <PasswordInput
-          placeholder="Ketik ulang password baru"
+          placeholder="Type the new password again"
           autoComplete="new-password"
           value={passwordForm.newPasswordConfirmation}
           onChange={(newValue) => updatePasswordForm({ newPasswordConfirmation: newValue })}
@@ -83,7 +83,7 @@ export function ChangePasswordForm() {
 
       <div>
         <button type="submit" className="button button-primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Menyimpan...' : 'Simpan password'}
+          {isSubmitting ? 'Saving...' : 'Save password'}
         </button>
       </div>
     </form>

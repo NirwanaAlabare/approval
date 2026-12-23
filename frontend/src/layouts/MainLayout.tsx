@@ -1,29 +1,49 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { useCallback, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
 
 import ndsLogo from '@/assets/nds-logo.png'
+import { MenuIcon } from '@/components/icons'
+import { useApprovalOverview } from '@/features/approval'
 
 import { ProfileMenu } from './ProfileMenu'
+import { SideMenu } from './SideMenu'
 
-/** Kerangka halaman untuk pengguna yang sudah login: navbar putih + isi halaman. */
+/**
+ * Kerangka halaman untuk pengguna yang sudah login, sama di HP, tablet, dan PC (seperti prototipe "Approval HP"):
+ * navbar berisi tombol ☰ (membuka menu samping), logo, dan menu profil; di bawahnya isi halaman.
+ */
 export function MainLayout() {
+  const [sideMenuIsOpen, setSideMenuIsOpen] = useState(false)
+  const { pathname } = useLocation()
+  // Dimuat ulang setiap pindah halaman, supaya angka di menu samping tidak ketinggalan.
+  const approvalOverview = useApprovalOverview(pathname)
+  const waitingApprovalCount = approvalOverview?.hasAccess ? approvalOverview.waitingCount : 0
+
+  const closeSideMenu = useCallback(() => setSideMenuIsOpen(false), [])
+
   return (
     <div className="main-layout">
       <header className="navbar">
-        <Link to="/" className="navbar-logo" title="Kembali ke beranda">
+        <button
+          type="button"
+          className="icon-button navbar-menu-button"
+          aria-label="Open menu"
+          aria-expanded={sideMenuIsOpen}
+          onClick={() => setSideMenuIsOpen(true)}
+        >
+          <MenuIcon />
+        </button>
+
+        <Link to="/" className="navbar-logo" title="All modules">
           <img src={ndsLogo} alt="Nirwana Digital Solution" />
         </Link>
 
-        {/* Tambahkan menu modul baru di sini, misalnya Approval. */}
-        <nav className="navbar-menu">
-          <NavLink to="/" end>
-            Dashboard
-          </NavLink>
-        </nav>
-
-        <span className="navbar-spacer" />
+        <span className="spacer" />
 
         <ProfileMenu />
       </header>
+
+      <SideMenu isOpen={sideMenuIsOpen} waitingApprovalCount={waitingApprovalCount} onClose={closeSideMenu} />
 
       <main className="main-content">
         <Outlet />
