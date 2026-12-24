@@ -274,3 +274,13 @@ export function HandPressIcon(properties: IconProperties) {
     </IconFrame>
   )
 }
+
+/** Coretan TTD di atas garis: menu TTD digital. */
+export function SignatureIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M3 15c2.2-2.8 3.8-7 5.8-7 1.7 0-.6 6.4 1.3 6.4 1.5 0 2.3-3.2 3.8-3.2 1.2 0 .7 2.5 2 2.5.9 0 1.8-.9 2.6-1.8" />
+      <path d="M3 20h18" />
+    </IconFrame>
+  )
+}

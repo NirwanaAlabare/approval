@@ -88,13 +88,16 @@ export async function fetchPaymentVouchersInList(
  * Backend memproses tiap dokumen sendiri-sendiri, jadi sebagian bisa berhasil dan sebagian gagal:
  * lihat `succeeded` dan `message` di tiap hasil.
  */
+/** reason: alasan cancel (opsional), disimpan di riwayat approval. Tidak dikirim untuk approve atau kalau kosong. */
 export async function runApprovalActionOnLists(
   queue: ApprovalQueueDefinition,
   action: ApprovalAction,
   plNumbers: string[],
+  reason = '',
 ): Promise<ApprovalActionResult[]> {
   const response = await backendApi.post<ApprovalActionResponseFromBackend>(`${queue.apiPath}/${action}`, {
     pl_numbers: plNumbers,
+    ...(action === 'cancel' && reason ? { reason } : {}),
   })
 
   return response.data.data.map((resultFromBackend) => ({

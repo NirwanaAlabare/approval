@@ -22,6 +22,25 @@ definitions:
     required:
     - pl_numbers
     type: object
+  controllers.ListCancelInput:
+    properties:
+      pl_numbers:
+        example:
+        - PL-PV/0926/00021
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+      reason:
+        description: Optional, saved in the approval history with every list cancelled
+          in this request.
+        example: Wrong supplier, will be made again
+        maxLength: 500
+        type: string
+    required:
+    - pl_numbers
+    type: object
   controllers.LoginInput:
     properties:
       password:
@@ -36,6 +55,15 @@ definitions:
     required:
     - password
     - username
+    type: object
+  controllers.SaveSignatureInput:
+    properties:
+      image:
+        description: PNG as a data URL, as canvas.toDataURL("image/png") gives it.
+        example: data:image/png;base64,iVBORw0KGgo...
+        type: string
+    required:
+    - image
     type: object
 info:
   contact:
@@ -92,7 +120,8 @@ paths:
     post:
       description: Second approves each Payment List on its own (one transaction each)
         and returns a result per list. Only FIRST APPROVED lists can be approved.
-        The list's from_account is copied to its payment vouchers.
+        The list's from_account is copied to its payment vouchers. Each approved list
+        is added to the approval history (approval database).
       parameters:
       - description: Payment List numbers to approve (max 200)
         in: body
@@ -117,14 +146,15 @@ paths:
     post:
       description: Cancels each Payment List on its own (one transaction each) and
         returns a result per list. Draft and FIRST APPROVED lists can be cancelled;
-        their payment vouchers become available for a new Payment List.
+        their payment vouchers become available for a new Payment List. Each cancelled
+        list is added to the approval history with the optional reason.
       parameters:
-      - description: Payment List numbers to cancel (max 200)
+      - description: Payment List numbers to cancel (max 200) and an optional reason
         in: body
         name: Body
         required: true
         schema:
-          $ref: '#/definitions/controllers.ListActionInput'
+          $ref: '#/definitions/controllers.ListCancelInput'
       produces:
       - application/json
       responses:
@@ -193,7 +223,8 @@ paths:
   /approval/payment-voucher-lists/approve:
     post:
       description: Approves each PVL on its own (one transaction each) and returns
-        a result per PVL. Only Draft PVLs can be approved.
+        a result per PVL. Only Draft PVLs can be approved. Each approved PVL is added
+        to the approval history (approval database).
       parameters:
       - description: PVL numbers to approve (max 200)
         in: body
@@ -218,14 +249,15 @@ paths:
     post:
       description: Cancels each PVL on its own (one transaction each) and returns
         a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers
-        become available for a new PVL.
+        become available for a new PVL. Each cancelled PVL is added to the approval
+        history with the optional reason.
       parameters:
-      - description: PVL numbers to cancel (max 200)
+      - description: PVL numbers to cancel (max 200) and an optional reason
         in: body
         name: Body
         required: true
         schema:
-          $ref: '#/definitions/controllers.ListActionInput'
+          $ref: '#/definitions/controllers.ListCancelInput'
       produces:
       - application/json
       responses:
@@ -328,6 +360,46 @@ paths:
       security:
       - BearerToken: []
       summary: Get the logged in user.
+      tags:
+      - Account
+  /signature:
+    get:
+      description: Returns the newest digital signature of the logged in user, or
+        data null when the user has not drawn one.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Get my signature.
+      tags:
+      - Account
+    post:
+      description: Saves a new digital signature (PNG data URL, max 1 MB) for the
+        logged in user. Older signatures are kept.
+      parameters:
+      - description: the drawn signature
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.SaveSignatureInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Save my signature.
       tags:
       - Account
 securityDefinitions:

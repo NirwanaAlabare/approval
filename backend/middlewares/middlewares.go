@@ -50,8 +50,8 @@ func JwtAuthMiddleware_Admin() gin.HandlerFunc {
 
 // RequireSignalBitMenuAccess allows only NDS users whose username has the given menu in
 // SignalBit's useraccess table: the same access rule the PHP pages use, so access is still
-// managed in SignalBit. Use it after JwtAuthMiddleware. It puts the NDS username in the
-// context as "username".
+// managed in SignalBit. Use it after JwtAuthMiddleware. It puts the NDS user in the context as
+// "user" (models.User) and its username as "username".
 func RequireSignalBitMenuAccess(menu string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ndsDB := c.MustGet("db_nds").(*gorm.DB)
@@ -82,6 +82,7 @@ func RequireSignalBitMenuAccess(menu string) gin.HandlerFunc {
 			return
 		}
 
+		c.Set("user", u)
 		c.Set("username", u.Username)
 		c.Next()
 	}

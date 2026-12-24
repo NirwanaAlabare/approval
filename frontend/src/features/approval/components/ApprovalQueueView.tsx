@@ -217,14 +217,14 @@ export function ApprovalQueueView({ waitingLists }: ApprovalQueueViewProperties)
     setPendingAction({ action, plNumbers })
   }
 
-  async function runPendingAction() {
+  async function runPendingAction(reason: string) {
     if (!pendingAction) return
 
     setIsRunningAction(true)
     setActionErrorMessage(null)
 
     try {
-      const results = await runApprovalActionOnLists(queue, pendingAction.action, pendingAction.plNumbers)
+      const results = await runApprovalActionOnLists(queue, pendingAction.action, pendingAction.plNumbers, reason)
       const processedPlNumbers = new Set(results.filter((result) => result.succeeded).map((result) => result.plNumber))
 
       setLastOutcome({ action: pendingAction.action, results })

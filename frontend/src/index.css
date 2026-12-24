@@ -1857,6 +1857,49 @@ kbd {
   border-radius: 22px;
 }
 
+/* Alasan cancel (opsional) di dialog Cancel; disimpan di riwayat approval. */
+.dialog-reason {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+.dialog-reason i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.dialog-reason textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text);
+  resize: vertical;
+  background: var(--color-field-background);
+  border: 1.5px solid #d7e4f5;
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.dialog-reason textarea::placeholder {
+  color: #9fb0c3;
+}
+
+.dialog-reason textarea:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 4px rgba(47, 127, 214, 0.15);
+}
+
 /* "Go back" putih bergaris, supaya jelas beda dengan tombol utama. */
 .dialog-actions .button:first-child {
   background: var(--color-surface);
@@ -4394,12 +4437,149 @@ html:has(.pull-to-refresh) {
   }
 }
 
+/* ---------- TTD digital (halaman My Signature) ---------- */
+
+.signature-section,
+.signature-pad {
+  display: grid;
+  gap: 14px;
+}
+
+/* Kertas putih dengan garis tempat tanda tangan, seperti formulir TTD di aplikasi Android. */
+.signature-pad-paper {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1.5px dashed #c6d4e5;
+  border-radius: 16px;
+  transition: border-color 0.2s;
+}
+
+.signature-pad-paper.has-drawing {
+  border-style: solid;
+  border-color: #d7e1ee;
+}
+
+.signature-pad-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  /* Jari dipakai untuk menggambar, bukan menggulir halaman. */
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-pad-hint {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #a9b8c9;
+  transition: opacity 0.2s;
+}
+
+.signature-pad-paper.has-drawing .signature-pad-hint {
+  opacity: 0;
+}
+
+.signature-pad-line {
+  position: absolute;
+  right: 28px;
+  bottom: 50px;
+  left: 28px;
+  border-bottom: 1.5px solid #d7e1ee;
+}
+
+.signature-pad-line::before {
+  content: '\00d7';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: #9fb0c3;
+}
+
+.signature-pad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.signature-saved-paper {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #d7e1ee;
+  border-radius: 16px;
+}
+
+.signature-saved-paper img {
+  display: block;
+  max-width: 100%;
+  max-height: 150px;
+}
+
+.signature-saved-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.signature-saved-footer .button {
+  white-space: nowrap;
+}
+
+.signature-saved-date {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.signature-loading {
+  height: 210px;
+  background: linear-gradient(90deg, #e3e9f1 25%, #f5f8fb 50%, #e3e9f1 75%);
+  background-size: 200% 100%;
+  border-radius: 16px;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (max-width: 600px) {
+  .signature-pad-paper,
+  .signature-loading {
+    height: 190px;
+  }
+
+  .signature-pad-actions .button {
+    flex: 1;
+    padding: 0 12px;
+  }
+
+  /* Tanggal di atas, tombol "Draw a new signature" selebar kotak di bawahnya. */
+  .signature-saved-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 /* Di perangkat sentuh isian minimal 16px: kalau lebih kecil, iPhone memperbesar layar sendiri
    setiap kali isian disentuh. */
 @media (pointer: coarse) {
   .input-box input,
   .search-box input,
-  .page-size-picker select {
+  .page-size-picker select,
+  .dialog-reason textarea {
     font-size: 16px;
   }
 }

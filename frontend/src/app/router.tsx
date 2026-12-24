@@ -10,6 +10,7 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
+import { SignaturePage } from '@/pages/SignaturePage'
 
 /**
  * Daftar semua halaman aplikasi.
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: PAYMENT_VOUCHER_LIST_QUEUE.pagePath, element: <ApprovalPaymentVoucherListPage /> },
           { path: PAYMENT_LIST_SECOND_QUEUE.pagePath, element: <ApprovalPaymentListSecondPage /> },
           { path: '/change-password', element: <ChangePasswordPage /> },
+          { path: '/signature', element: <SignaturePage /> },
         ],
       },
     ],

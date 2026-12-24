@@ -28,6 +28,12 @@ type ListActionInput struct {
 	PlNumbers []string `json:"pl_numbers" binding:"required,min=1,max=200,dive,required" example:"PL-PV/0926/00021"`
 }
 
+type ListCancelInput struct {
+	PlNumbers []string `json:"pl_numbers" binding:"required,min=1,max=200,dive,required" example:"PL-PV/0926/00021"`
+	// Optional, saved in the approval history with every list cancelled in this request.
+	Reason string `json:"reason" binding:"max=500" example:"Wrong supplier, will be made again"`
+}
+
 type ListActionResult struct {
 	PlNumber string `json:"pl_number"`
 	Success  bool   `json:"success"`
@@ -67,7 +73,7 @@ func GetPaymentVouchersOfPaymentVoucherList(c *gin.Context) {
 
 // ApprovePaymentVoucherLists godoc
 // @Summary Approve Payment Voucher Lists.
-// @Description Approves each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be approved.
+// @Description Approves each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be approved. Each approved PVL is added to the approval history (approval database).
 // @Tags Approval Payment Voucher List
 // @Security BearerToken
 // @Param Body body ListActionInput true "PVL numbers to approve (max 200)"
@@ -75,20 +81,20 @@ func GetPaymentVouchersOfPaymentVoucherList(c *gin.Context) {
 // @Success 200 {object} map[string]interface{}
 // @Router /approval/payment-voucher-lists/approve [post]
 func ApprovePaymentVoucherLists(c *gin.Context) {
-	runForEachList(c, models.PaymentVoucherListApproval.Approve, "Approved")
+	runForEachList(c, models.PaymentVoucherListApproval, models.HistoryActionApprove)
 }
 
 // CancelPaymentVoucherLists godoc
 // @Summary Cancel Payment Voucher Lists.
-// @Description Cancels each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers become available for a new PVL.
+// @Description Cancels each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers become available for a new PVL. Each cancelled PVL is added to the approval history with the optional reason.
 // @Tags Approval Payment Voucher List
 // @Security BearerToken
-// @Param Body body ListActionInput true "PVL numbers to cancel (max 200)"
+// @Param Body body ListCancelInput true "PVL numbers to cancel (max 200) and an optional reason"
 // @Produce json
 // @Success 200 {object} map[string]interface{}
 // @Router /approval/payment-voucher-lists/cancel [post]
 func CancelPaymentVoucherLists(c *gin.Context) {
-	runForEachList(c, models.PaymentVoucherListApproval.Cancel, "Cancelled")
+	runForEachList(c, models.PaymentVoucherListApproval, models.HistoryActionCancel)
 }
 
 // ---------------------------------------------------------------------------
@@ -124,7 +130,7 @@ func GetPaymentVouchersOfPaymentList(c *gin.Context) {
 
 // SecondApprovePaymentLists godoc
 // @Summary Second approve Payment Lists.
-// @Description Second approves each Payment List on its own (one transaction each) and returns a result per list. Only FIRST APPROVED lists can be approved. The list's from_account is copied to its payment vouchers.
+// @Description Second approves each Payment List on its own (one transaction each) and returns a result per list. Only FIRST APPROVED lists can be approved. The list's from_account is copied to its payment vouchers. Each approved list is added to the approval history (approval database).
 // @Tags Approval Payment List Second
 // @Security BearerToken
 // @Param Body body ListActionInput true "Payment List numbers to approve (max 200)"
@@ -132,20 +138,20 @@ func GetPaymentVouchersOfPaymentList(c *gin.Context) {
 // @Success 200 {object} map[string]interface{}
 // @Router /approval/payment-lists/second/approve [post]
 func SecondApprovePaymentLists(c *gin.Context) {
-	runForEachList(c, models.PaymentListSecondApproval.Approve, "Approved")
+	runForEachList(c, models.PaymentListSecondApproval, models.HistoryActionApprove)
 }
 
 // CancelPaymentListsInSecondApproval godoc
 // @Summary Cancel Payment Lists.
-// @Description Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List.
+// @Description Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List. Each cancelled list is added to the approval history with the optional reason.
 // @Tags Approval Payment List Second
 // @Security BearerToken
-// @Param Body body ListActionInput true "Payment List numbers to cancel (max 200)"
+// @Param Body body ListCancelInput true "Payment List numbers to cancel (max 200) and an optional reason"
 // @Produce json
 // @Success 200 {object} map[string]interface{}
 // @Router /approval/payment-lists/second/cancel [post]
 func CancelPaymentListsInSecondApproval(c *gin.Context) {
-	runForEachList(c, models.PaymentListSecondApproval.Cancel, "Cancelled")
+	runForEachList(c, models.PaymentListSecondApproval, models.HistoryActionCancel)
 }
 
 // ---------------------------------------------------------------------------
@@ -239,25 +245,29 @@ func getPaymentVouchersInList(c *gin.Context, kind models.ListApprovalKind) {
 	})
 }
 
-type listAction func(db *gorm.DB, plNumber, username, at string) error
-
-// runForEachList processes each list separately, so one failure does not stop the others, and
-// answers 200 with a result per list (like the PHP pages did with one request per list).
-func runForEachList(c *gin.Context, action listAction, successMessage string) {
+// runForEachList approves or cancels (action) each list separately, so one failure does not stop the
+// others, and answers 200 with a result per list (like the PHP pages did with one request per list).
+// Every list that succeeds is added to the approval history.
+func runForEachList(c *gin.Context, kind models.ListApprovalKind, action string) {
 	db := c.MustGet("db_signalbit").(*gorm.DB)
 	username := c.GetString("username") // set by RequireSignalBitMenuAccess
 
-	var input ListActionInput
+	// Approve sends no reason; the cancel input is the same plus the optional reason.
+	var input ListCancelInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": bindError(err)})
 		return
 	}
 
+	run, successMessage, reason := kind.Approve, "Approved", ""
+	if action == models.HistoryActionCancel {
+		run, successMessage, reason = kind.Cancel, "Cancelled", input.Reason
+	}
+
 	at := time.Now().In(jakartaLocation).Format("2006-01-02 15:04:05")
 	results := []ListActionResult{}
-	successCount := 0
+	succeeded := []string{}
 	alreadyProcessed := map[string]bool{}
-
 	for _, plNumber := range input.PlNumbers {
 		plNumber = strings.TrimSpace(plNumber)
 		if plNumber == "" || alreadyProcessed[plNumber] {
@@ -266,7 +276,7 @@ func runForEachList(c *gin.Context, action listAction, successMessage string) {
 		alreadyProcessed[plNumber] = true
 
 		result := ListActionResult{PlNumber: plNumber, Success: true, Message: successMessage}
-		if err := action(db, plNumber, username, at); err != nil {
+		if err := run(db, plNumber, username, at); err != nil {
 			result.Success = false
 			if actionError, ok := models.IsActionError(err); ok {
 				result.Message = actionError.Message
@@ -275,15 +285,16 @@ func runForEachList(c *gin.Context, action listAction, successMessage string) {
 				result.Message = "Could not be processed because of a server error. Please try again."
 			}
 		} else {
-			successCount++
+			succeeded = append(succeeded, plNumber)
 		}
 		results = append(results, result)
 	}
+	saveApprovalHistory(c, kind.ID, action, succeeded, reason, at)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message":       "done",
-		"success_count": successCount,
-		"failed_count":  len(results) - successCount,
+		"success_count": len(succeeded),
+		"failed_count":  len(results) - len(succeeded),
 		"data":          results,
 	})
 }

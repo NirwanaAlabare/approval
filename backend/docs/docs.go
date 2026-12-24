@@ -90,7 +90,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Second approves each Payment List on its own (one transaction each) and returns a result per list. Only FIRST APPROVED lists can be approved. The list's from_account is copied to its payment vouchers.",
+                "description": "Second approves each Payment List on its own (one transaction each) and returns a result per list. Only FIRST APPROVED lists can be approved. The list's from_account is copied to its payment vouchers. Each approved list is added to the approval history (approval database).",
                 "produces": [
                     "application/json"
                 ],
@@ -127,7 +127,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List.",
+                "description": "Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List. Each cancelled list is added to the approval history with the optional reason.",
                 "produces": [
                     "application/json"
                 ],
@@ -137,12 +137,12 @@ const docTemplate = `{
                 "summary": "Cancel Payment Lists.",
                 "parameters": [
                     {
-                        "description": "Payment List numbers to cancel (max 200)",
+                        "description": "Payment List numbers to cancel (max 200) and an optional reason",
                         "name": "Body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/controllers.ListActionInput"
+                            "$ref": "#/definitions/controllers.ListCancelInput"
                         }
                     }
                 ],
@@ -240,7 +240,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Approves each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be approved.",
+                "description": "Approves each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be approved. Each approved PVL is added to the approval history (approval database).",
                 "produces": [
                     "application/json"
                 ],
@@ -277,7 +277,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Cancels each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers become available for a new PVL.",
+                "description": "Cancels each PVL on its own (one transaction each) and returns a result per PVL. Only Draft PVLs can be cancelled; their payment vouchers become available for a new PVL. Each cancelled PVL is added to the approval history with the optional reason.",
                 "produces": [
                     "application/json"
                 ],
@@ -287,12 +287,12 @@ const docTemplate = `{
                 "summary": "Cancel Payment Voucher Lists.",
                 "parameters": [
                     {
-                        "description": "PVL numbers to cancel (max 200)",
+                        "description": "PVL numbers to cancel (max 200) and an optional reason",
                         "name": "Body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/controllers.ListActionInput"
+                            "$ref": "#/definitions/controllers.ListCancelInput"
                         }
                     }
                 ],
@@ -444,6 +444,67 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/signature": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Returns the newest digital signature of the logged in user, or data null when the user has not drawn one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Get my signature.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Saves a new digital signature (PNG data URL, max 1 MB) for the logged in user. Older signatures are kept.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Save my signature.",
+                "parameters": [
+                    {
+                        "description": "the drawn signature",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.SaveSignatureInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -481,6 +542,31 @@ const docTemplate = `{
                 }
             }
         },
+        "controllers.ListCancelInput": {
+            "type": "object",
+            "required": [
+                "pl_numbers"
+            ],
+            "properties": {
+                "pl_numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "PL-PV/0926/00021"
+                    ]
+                },
+                "reason": {
+                    "description": "Optional, saved in the approval history with every list cancelled in this request.",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Wrong supplier, will be made again"
+                }
+            }
+        },
         "controllers.LoginInput": {
             "type": "object",
             "required": [
@@ -498,6 +584,19 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.SaveSignatureInput": {
+            "type": "object",
+            "required": [
+                "image"
+            ],
+            "properties": {
+                "image": {
+                    "description": "PNG as a data URL, as canvas.toDataURL(\"image/png\") gives it.",
+                    "type": "string",
+                    "example": "data:image/png;base64,iVBORw0KGgo..."
                 }
             }
         }

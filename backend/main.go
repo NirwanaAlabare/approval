@@ -2,6 +2,7 @@ package main
 
 import (
 	"approval-app/backend/config"
+	"approval-app/backend/database"
 	"approval-app/backend/docs"
 	"approval-app/backend/routes"
 	"approval-app/backend/utils"
@@ -45,6 +46,11 @@ func main() {
 	// Connect all databases (primary, NDS, SignalBit)
 	dbs := config.ConnectDatabases()
 	defer dbs.Close()
+
+	// Create or update the tables of the approval database (approval history, signatures).
+	if err := database.Migrate(dbs.Primary); err != nil {
+		log.Fatalf("Updating the approval database failed: %v", err)
+	}
 
 	// Router
 	r := routes.SetupRouter(dbs)

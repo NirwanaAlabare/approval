@@ -31,6 +31,11 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	auth.GET("/me", controllers.CurrentUser)
 	auth.PATCH("/change-password", controllers.ChangePassword)
 
+	// Digital signature of the logged in user (approval database). Kept for documents that need a
+	// signature; approvals do not use it.
+	auth.GET("/signature", controllers.GetMySignature)
+	auth.POST("/signature", controllers.SaveMySignature)
+
 	// Approval Payment Voucher List (data in SignalBit). Access is the SignalBit menu
 	// "Approval Payment Voucher List" in useraccess, matched by NDS username.
 	paymentVoucherListApproval := auth.Group("/approval/payment-voucher-lists")

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import { ChevronRightIcon, LockIcon, LogOutIcon } from '@/components/icons'
+import { ChevronRightIcon, LockIcon, LogOutIcon, SignatureIcon } from '@/components/icons'
 import { useAuthentication } from '@/features/auth'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
 
-/** Avatar di pojok kanan atas. Kalau diklik, muncul menu Ganti Password dan Keluar. */
+/** Avatar di pojok kanan atas. Kalau diklik, muncul menu Ganti Password, TTD digital, dan Keluar. */
 export function ProfileMenu() {
   const { loggedInUser, logOut } = useAuthentication()
   const [menuIsOpen, setMenuIsOpen] = useState(false)
@@ -75,6 +75,17 @@ export function ProfileMenu() {
             <span className="profile-menu-text">
               Change password
               <small>Update your sign-in password</small>
+            </span>
+            <ChevronRightIcon size={16} />
+          </Link>
+
+          <Link to="/signature" className="profile-menu-item" role="menuitem" onClick={() => setMenuIsOpen(false)}>
+            <span className="profile-menu-icon">
+              <SignatureIcon size={20} />
+            </span>
+            <span className="profile-menu-text">
+              My signature
+              <small>Draw your signature</small>
             </span>
             <ChevronRightIcon size={16} />
           </Link>
