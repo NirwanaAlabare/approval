@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 import { AlertTriangleIcon, CheckIcon, XIcon } from '@/components/icons'
 
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
 import type { ApprovalActionOutcome } from '../types'
 
@@ -18,6 +19,7 @@ interface ApprovalActionResultNoticeProperties {
  * dan alasan yang gagal. Kalau semuanya berhasil, toast hilang sendiri.
  */
 export function ApprovalActionResultNotice({ outcome, onDismiss }: ApprovalActionResultNoticeProperties) {
+  const queue = useApprovalQueueDefinition()
   const succeededResults = outcome.results.filter((result) => result.succeeded)
   const failedResults = outcome.results.filter((result) => !result.succeeded)
   const verb = outcome.action === 'approve' ? 'approved' : 'cancelled'
@@ -38,7 +40,7 @@ export function ApprovalActionResultNotice({ outcome, onDismiss }: ApprovalActio
 
       <div className="result-notice-body">
         <b>
-          {pluralize(succeededResults.length, 'Payment Voucher List')} {verb}
+          {pluralize(succeededResults.length, queue.documentName)} {verb}
           {hasFailures && `, ${failedResults.length} failed`}.
         </b>
         {hasFailures && (

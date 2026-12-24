@@ -3,24 +3,26 @@ import { NavLink } from 'react-router'
 
 import ndsLogo from '@/assets/nds-logo.png'
 import { ChevronDownIcon, HomeIcon, LogOutIcon, XIcon } from '@/components/icons'
+import type { ApprovalOverview } from '@/features/approval'
 import { useAuthentication } from '@/features/auth'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
 
-import { MODULE_GROUPS, type ModuleSection } from './moduleGroups'
+import { MODULE_GROUPS, approvalQueueOverviewOf, sectionIsAccessible, type ModuleSection } from './moduleGroups'
 
 interface SideMenuProperties {
   isOpen: boolean
-  /** Jumlah PVL yang menunggu approval, untuk angka di samping menu. */
-  waitingApprovalCount: number
+  /** Ringkasan antrean approval: angka di samping menu, dan menu mana yang boleh dibuka. null = belum dimuat. */
+  approvalOverview: ApprovalOverview | null
   onClose: () => void
 }
 
 /**
  * Menu samping (dibuka lewat tombol ☰ di kiri atas, di semua ukuran layar): data pengguna, "All Modules",
  * grup modul yang bisa dibuka-tutup beserta jumlah dokumen yang menunggu, dan tombol keluar.
+ * Menu antrean approval yang tidak boleh dibuka pengguna tidak ditampilkan.
  * Selalu ada di halaman supaya bisa bergeser masuk/keluar; saat tertutup tidak bisa difokus (inert).
  */
-export function SideMenu({ isOpen, waitingApprovalCount, onClose }: SideMenuProperties) {
+export function SideMenu({ isOpen, approvalOverview, onClose }: SideMenuProperties) {
   const { loggedInUser, logOut } = useAuthentication()
   const [expandedGroupIds, setExpandedGroupIds] = useState(() => MODULE_GROUPS.map((group) => group.id))
   const closeButtonElement = useRef<HTMLButtonElement>(null)
@@ -51,10 +53,14 @@ export function SideMenu({ isOpen, waitingApprovalCount, onClose }: SideMenuProp
   }
 
   function countFor(section: ModuleSection) {
-    return section.badge === 'waiting-approvals' ? waitingApprovalCount : 0
+    return approvalQueueOverviewOf(section, approvalOverview)?.waitingCount ?? 0
   }
 
-  const totalCount = MODULE_GROUPS.flatMap((group) => group.sections).reduce((sum, section) => sum + countFor(section), 0)
+  const visibleGroups = MODULE_GROUPS.map((group) => ({
+    ...group,
+    sections: group.sections.filter((section) => sectionIsAccessible(section, approvalOverview)),
+  })).filter((group) => group.sections.length > 0)
+  const totalCount = visibleGroups.flatMap((group) => group.sections).reduce((sum, section) => sum + countFor(section), 0)
 
   return (
     <>
@@ -100,7 +106,7 @@ export function SideMenu({ isOpen, waitingApprovalCount, onClose }: SideMenuProp
 
         <div className="side-menu-label">MODULES</div>
 
-        {MODULE_GROUPS.map((group) => {
+        {visibleGroups.map((group) => {
           const { icon: GroupIcon } = group
           const isExpanded = expandedGroupIds.includes(group.id)
           const groupCount = group.sections.reduce((sum, section) => sum + countFor(section), 0)

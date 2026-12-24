@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
 import type { ApprovalAction } from '../types'
 
@@ -23,6 +24,7 @@ export function ConfirmApprovalActionDialog({
   onConfirm,
   onClose,
 }: ConfirmApprovalActionDialogProperties) {
+  const queue = useApprovalQueueDefinition()
   const isApprove = action === 'approve'
 
   useEffect(() => {
@@ -47,13 +49,9 @@ export function ConfirmApprovalActionDialog({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <h2 id="confirm-approval-title">
-          {isApprove ? 'Approve' : 'Cancel'} {pluralize(plNumbers.length, 'Payment Voucher List')}?
+          {isApprove ? 'Approve' : 'Cancel'} {pluralize(plNumbers.length, queue.documentName)}?
         </h2>
-        <p>
-          {isApprove
-            ? 'The status will change to APPROVED. An approved PVL can no longer be cancelled.'
-            : 'The status will change to Cancel, and its payment vouchers can be added to a new PVL.'}
-        </p>
+        <p>{isApprove ? queue.approveConfirmationText : queue.cancelConfirmationText}</p>
 
         <ul className="dialog-list">
           {shownNumbers.map((plNumber) => (

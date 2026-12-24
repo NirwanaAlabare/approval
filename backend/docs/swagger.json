@@ -20,17 +20,167 @@
                         "BearerToken": []
                     }
                 ],
-                "description": "For the navbar badge and the dashboard. Any signed-in user may call it: without the \"Approval Payment Voucher List\" menu it answers has_access false instead of 403, so pages do not log errors.",
+                "description": "For the side menu counts. Any signed-in user may call it: per approval queue it answers has_access false instead of 403 when the user lacks that SignalBit menu, so pages do not log errors.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "Approval Payment Voucher List"
+                    "Approvals"
                 ],
                 "summary": "What is waiting for the signed-in user's approval.",
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/second": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "SignalBit Payment Lists with status FIRST APPROVED, the one first approved longest ago first, with the account they are paid from. Needs the \"Approval Payment List Second\" menu in SignalBit useraccess for the NDS username.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List Second"
+                ],
+                "summary": "List Payment Lists waiting for second approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/second/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Second approves each Payment List on its own (one transaction each) and returns a result per list. Only FIRST APPROVED lists can be approved. The list's from_account is copied to its payment vouchers.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List Second"
+                ],
+                "summary": "Second approve Payment Lists.",
+                "parameters": [
+                    {
+                        "description": "Payment List numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ListActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/second/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List Second"
+                ],
+                "summary": "Cancel Payment Lists.",
+                "parameters": [
+                    {
+                        "description": "Payment List numbers to cancel (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ListActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/second/details": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The rows of a Payment List that are not cancelled. pl_number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List Second"
+                ],
+                "summary": "Payment vouchers inside one Payment List.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "PL-PV/0926/00021",
+                        "description": "Payment List number",
+                        "name": "pl_number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
@@ -94,7 +244,7 @@
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/controllers.PaymentVoucherListActionInput"
+                            "$ref": "#/definitions/controllers.ListActionInput"
                         }
                     }
                 ],
@@ -131,7 +281,7 @@
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/controllers.PaymentVoucherListActionInput"
+                            "$ref": "#/definitions/controllers.ListActionInput"
                         }
                     }
                 ],
@@ -301,6 +451,25 @@
                 }
             }
         },
+        "controllers.ListActionInput": {
+            "type": "object",
+            "required": [
+                "pl_numbers"
+            ],
+            "properties": {
+                "pl_numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "PL-PV/0926/00021"
+                    ]
+                }
+            }
+        },
         "controllers.LoginInput": {
             "type": "object",
             "required": [
@@ -318,25 +487,6 @@
                 },
                 "username": {
                     "type": "string"
-                }
-            }
-        },
-        "controllers.PaymentVoucherListActionInput": {
-            "type": "object",
-            "required": [
-                "pl_numbers"
-            ],
-            "properties": {
-                "pl_numbers": {
-                    "type": "array",
-                    "maxItems": 200,
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    },
-                    "example": [
-                        "PVL-PV/0926/00005"
-                    ]
                 }
             }
         }

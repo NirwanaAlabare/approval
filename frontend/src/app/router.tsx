@@ -1,11 +1,14 @@
 import { createBrowserRouter } from 'react-router'
 
+import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
 import { MainLayout } from '@/layouts/MainLayout'
+import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
 import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherListPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
 
 /**
@@ -26,7 +29,9 @@ export const router = createBrowserRouter([
         element: <MainLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
-          { path: '/approval/payment-voucher-list', element: <ApprovalPaymentVoucherListPage /> },
+          { path: '/modules/:groupId', element: <ModuleGroupPage /> },
+          { path: PAYMENT_VOUCHER_LIST_QUEUE.pagePath, element: <ApprovalPaymentVoucherListPage /> },
+          { path: PAYMENT_LIST_SECOND_QUEUE.pagePath, element: <ApprovalPaymentListSecondPage /> },
           { path: '/change-password', element: <ChangePasswordPage /> },
         ],
       },

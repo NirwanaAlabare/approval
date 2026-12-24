@@ -13,7 +13,7 @@ const PAYMENT_VOUCHER_TYPE_LABELS: Record<string, string> = {
   SaldoAwal: 'Opening Balance',
 }
 
-/** Berapa hari sebuah PVL boleh menunggu sebelum labelnya berubah warna. */
+/** Berapa hari sebuah dokumen boleh menunggu sebelum labelnya berubah warna. */
 const DAYS_UNTIL_AGING = 3
 const DAYS_UNTIL_OVERDUE = 8
 
@@ -75,11 +75,14 @@ export function getWaitingSeverity(dateTimeText: string | null): WaitingSeverity
   return 'fresh'
 }
 
-/** Jumlah PVL yang sudah terlambat (label merah) dan yang masuk hari ini, untuk kartu modul di HP. */
-export function countLateAndNewLists(lists: { createdAt: string | null }[]) {
+/**
+ * Dari tanggal mulai menunggu tiap dokumen: berapa yang sudah terlambat (label merah) dan berapa
+ * yang baru masuk hari ini, untuk kartu di halaman Modules.
+ */
+export function countLateAndNew(waitingSinceDates: (string | null)[]) {
   return {
-    lateCount: lists.filter((list) => getWaitingSeverity(list.createdAt) === 'overdue').length,
-    newTodayCount: lists.filter((list) => getWaitingDays(list.createdAt) === 0).length,
+    lateCount: waitingSinceDates.filter((date) => getWaitingSeverity(date) === 'overdue').length,
+    newTodayCount: waitingSinceDates.filter((date) => getWaitingDays(date) === 0).length,
   }
 }
 
@@ -92,6 +95,11 @@ export function formatShare(share: number): string {
   const percent = share * 100
   if (percent > 0 && percent < 0.1) return '<0.1%'
   return `${percent.toFixed(1)}%`
+}
+
+/** Rekening pembayar menjadi "Bank Central Asia · 008-997-1979" (atau nomornya saja kalau tanpa nama). */
+export function formatPayingAccount(account: { accountNumber: string; name: string }): string {
+  return account.name ? `${account.name} · ${account.accountNumber}` : account.accountNumber
 }
 
 /** Tipe PV dari database ("SaldoAwal") menjadi label yang enak dibaca ("Opening Balance"). */

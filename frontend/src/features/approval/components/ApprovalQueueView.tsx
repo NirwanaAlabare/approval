@@ -6,10 +6,11 @@ import { getReadableErrorMessage } from '@/lib/getReadableErrorMessage'
 import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
 import { usePullToRefresh } from '@/lib/usePullToRefresh'
 
-import { runApprovalActionOnPaymentVoucherLists } from '../api/paymentVoucherListApprovalApi'
+import { runApprovalActionOnLists } from '../api/listApprovalApi'
 import { notifyApprovalQueueChanged } from '../approvalQueueEvents'
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import { formatDate } from '../formatters'
-import type { usePaymentVoucherListsWaitingForApproval } from '../hooks/usePaymentVoucherListsWaitingForApproval'
+import type { useListsWaitingForApproval } from '../hooks/useListsWaitingForApproval'
 import type { ApprovalAction, ApprovalActionOutcome, PaymentVoucherList } from '../types'
 import { ApprovalActionResultNotice } from './ApprovalActionResultNotice'
 import { ApprovalPageHeading } from './ApprovalPageHeading'
@@ -20,11 +21,9 @@ import { QueuePagination, QueueScrollFooter } from './QueuePagination'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50] as const
 const PAGE_SIZE_STORAGE_KEY = 'approval-queue-page-size'
-/** Nama parameter alamat untuk PVL yang detailnya sedang dibuka, misalnya ?pvl=PVL-PV/0926/00004. */
-const OPENED_PVL_SEARCH_PARAMETER = 'pvl'
-/** Mulai lebar ini isi kartu PVL berjajar dalam satu baris. */
+/** Mulai lebar ini isi kartu dokumen berjajar dalam satu baris. */
 const WIDE_SCREEN_QUERY = '(min-width: 760px)'
-/** HP tanpa halaman: sekian PVL dulu, lalu bertambah sendiri sebanyak ini setiap daftar digulung sampai bawah. */
+/** HP tanpa halaman: sekian dokumen dulu, lalu bertambah sendiri sebanyak ini setiap daftar digulung sampai bawah. */
 const PHONE_LIST_BATCH_SIZE = 20
 
 /** Jumlah baris per halaman yang terakhir dipilih pengguna (disimpan di browser), atau 5. */
@@ -40,20 +39,21 @@ interface PendingApprovalAction {
 
 interface ApprovalQueueViewProperties {
   /** Data antrean; dimuat di halaman induk karena status "tidak punya akses" juga memakainya. */
-  queue: ReturnType<typeof usePaymentVoucherListsWaitingForApproval>
+  waitingLists: ReturnType<typeof useListsWaitingForApproval>
 }
 
 /**
- * Antrean approval: PVL Draft yang menunggu (kartu di HP, tabel ringkas di layar lebar), dengan pencarian,
- * urutan, pilihan banyak PVL, detail PVL (halaman penuh di HP, panel dari kanan di tablet dan PC),
+ * Antrean approval: dokumen yang menunggu (kartu di HP, tabel ringkas di layar lebar), dengan pencarian,
+ * urutan, pilihan banyak dokumen, detail dokumen (halaman penuh di HP, panel dari kanan di tablet dan PC),
  * dan Approve/Cancel. Di HP daftar tidak dibagi per halaman (bertambah sendiri saat digulung)
  * dan bisa ditarik ke bawah untuk memuat ulang; di tablet dan PC daftar dibagi per halaman.
  */
-export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
-  const { paymentVoucherLists, hasLoadedOnce, isLoading, errorMessage, reloadPaymentVoucherLists } = queue
+export function ApprovalQueueView({ waitingLists }: ApprovalQueueViewProperties) {
+  const { paymentVoucherLists, hasLoadedOnce, isLoading, errorMessage, reloadPaymentVoucherLists } = waitingLists
+  const queue = useApprovalQueueDefinition()
 
   const listElement = useRef<HTMLDivElement>(null)
-  // Di HP memilih PVL dengan tekan lama; di tablet dan PC dengan kotak centang.
+  // Di HP memilih dokumen dengan tekan lama; di tablet dan PC dengan kotak centang.
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
   const isWideScreen = useMatchesMediaQuery(WIDE_SCREEN_QUERY)
   const [searchText, setSearchText] = useState('')
@@ -67,12 +67,12 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null)
   const [lastOutcome, setLastOutcome] = useState<ApprovalActionOutcome | null>(null)
 
-  // PVL yang detailnya terbuka disimpan di alamat halaman, supaya tombol Back (HP atau browser)
+  // Dokumen yang detailnya terbuka disimpan di alamat halaman, supaya tombol Back (HP atau browser)
   // menutup detail, bukan meninggalkan halaman approval.
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const openedPlNumber = searchParams.get(OPENED_PVL_SEARCH_PARAMETER)
+  const openedPlNumber = searchParams.get(queue.openedDocumentParameter)
   const openedPaymentVoucherList = openedPlNumber
     ? (paymentVoucherLists.find((list) => list.plNumber === openedPlNumber) ?? null)
     : null
@@ -92,7 +92,15 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
     const searchWords = searchText.trim().toLowerCase()
     const matchingLists = searchWords
       ? paymentVoucherLists.filter((list) =>
-          [list.plNumber, list.description, list.createdBy, formatDate(list.plDate)]
+          [
+            list.plNumber,
+            list.description,
+            list.createdBy,
+            formatDate(list.plDate),
+            list.firstApproval?.approvedBy,
+            list.payingAccount?.name,
+            list.payingAccount?.accountNumber,
+          ]
             .join(' ')
             .toLowerCase()
             .includes(searchWords),
@@ -103,11 +111,11 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
     return sortOrder === 'newest-first' ? [...matchingLists].reverse() : matchingLists
   }, [paymentVoucherLists, searchText, sortOrder])
 
-  // Setelah daftar dimuat ulang, PVL yang sudah tidak ada otomatis tidak dihitung sebagai pilihan.
+  // Setelah daftar dimuat ulang, dokumen yang sudah tidak ada otomatis tidak dihitung sebagai pilihan.
   const existingPlNumbers = new Set(paymentVoucherLists.map((list) => list.plNumber))
   const selectedExistingPlNumbers = selectedPlNumbers.filter((plNumber) => existingPlNumbers.has(plNumber))
 
-  // Halaman dibatasi ke jumlah halaman yang ada, misalnya setelah PVL di halaman terakhir di-approve.
+  // Halaman dibatasi ke jumlah halaman yang ada, misalnya setelah dokumen di halaman terakhir di-approve.
   const pageCount = Math.max(1, Math.ceil(visiblePaymentVoucherLists.length / pageSize))
   const pageNumber = Math.min(requestedPageNumber, pageCount)
   const shownPaymentVoucherLists = isPhoneScreen
@@ -123,12 +131,12 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
     )
   }
 
-  /** Tekan lama kartu: PVL itu ikut dipilih (tidak dilepas kalau sudah terpilih). */
+  /** Tekan lama kartu: dokumen itu ikut dipilih (tidak dilepas kalau sudah terpilih). */
   function selectOne(plNumber: string) {
     setSelectedPlNumbers((previous) => (previous.includes(plNumber) ? previous : [...previous, plNumber]))
   }
 
-  /** Memilih semua PVL yang cocok dengan pencarian, termasuk yang ada di halaman lain. */
+  /** Memilih semua dokumen yang cocok dengan pencarian, termasuk yang ada di halaman lain. */
   function selectAllMatching() {
     setSelectedPlNumbers((previous) => [...new Set([...previous, ...matchingPlNumbers])])
   }
@@ -172,12 +180,15 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
 
   function openDetail(paymentVoucherList: PaymentVoucherList) {
     listScrollPosition.current = window.scrollY
-    setSearchParams({ [OPENED_PVL_SEARCH_PARAMETER]: paymentVoucherList.plNumber }, { state: { openedFromQueue: true } })
+    setSearchParams(
+      { [queue.openedDocumentParameter]: paymentVoucherList.plNumber },
+      { state: { openedFromQueue: true } },
+    )
   }
 
   const closeDetail = useCallback(() => {
     // Kalau detail dibuka dari daftar, kembali satu langkah (sama dengan tombol Back browser).
-    // Kalau halaman dibuka langsung dengan ?pvl=..., parameternya saja yang dihapus.
+    // Kalau halaman dibuka langsung dengan ?pvl=... (atau ?pl=...), parameternya saja yang dihapus.
     if (detailWasOpenedFromQueue) navigate(-1)
     else setSearchParams({}, { replace: true })
   }, [detailWasOpenedFromQueue, navigate, setSearchParams])
@@ -213,7 +224,7 @@ export function ApprovalQueueView({ queue }: ApprovalQueueViewProperties) {
     setActionErrorMessage(null)
 
     try {
-      const results = await runApprovalActionOnPaymentVoucherLists(pendingAction.action, pendingAction.plNumbers)
+      const results = await runApprovalActionOnLists(queue, pendingAction.action, pendingAction.plNumbers)
       const processedPlNumbers = new Set(results.filter((result) => result.succeeded).map((result) => result.plNumber))
 
       setLastOutcome({ action: pendingAction.action, results })

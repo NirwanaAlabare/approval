@@ -336,31 +336,65 @@ h2 {
   max-width: 520px;
 }
 
-/* Tombol "Back" (link atau tombol) dengan kotak panah kecil, seperti prototipe "Approval HP". */
+/*
+ * Tombol Back (link atau tombol): pil putih dengan lingkaran panah navy, seperti tombol kembali di aplikasi
+ * Android.
+ */
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 10px;
-  padding: 0;
+  gap: 9px;
+  /* Selebar isinya, juga di dalam wadah flex atau grid (halaman detail). */
+  width: fit-content;
+  height: 40px;
+  margin: 0 0 12px;
+  padding: 0 16px 0 5px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   color: var(--color-navy);
   text-decoration: none;
-  background: none;
-  border: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: 0 8px 18px -14px rgba(31, 58, 82, 0.55);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
 }
 
 .back-link span {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  color: var(--color-navy);
-  background: #a9b6c4;
-  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  background: linear-gradient(145deg, #3d6890, var(--color-navy-dark));
+  border-radius: 50%;
+  box-shadow: 0 4px 10px -5px rgba(31, 58, 82, 0.8);
+}
+
+.back-link:active {
+  transform: scale(0.96);
+}
+
+.back-link:focus-visible {
+  outline: none;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue) 25%, transparent);
+}
+
+@media (hover: hover) {
+  .back-link:hover {
+    background: var(--color-blue-tint);
+    border-color: var(--color-blue-soft);
+  }
 }
 
 .button {
@@ -953,6 +987,30 @@ h2 {
   margin: 0;
   font-size: 20px;
   letter-spacing: -0.4px;
+}
+
+/* Tahap approval di samping judul, misalnya "Second approval" di halaman Payment List. */
+.hero-stage {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 4px 11px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  vertical-align: 0.45em;
+  color: #ffd38f;
+  background: rgba(255, 201, 120, 0.14);
+  border: 1px solid rgba(255, 201, 120, 0.3);
+  border-radius: 999px;
+}
+
+.page-hero.is-phone .hero-stage {
+  margin-left: 2px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  vertical-align: 0.2em;
 }
 
 .hero-chips {
@@ -2110,19 +2168,137 @@ kbd {
 
 /* ---------- Halaman Modules ---------- */
 
-.module-hub-title {
-  margin: 4px 0 0;
-  font-family: var(--font-body);
-  font-size: 20px;
-  font-weight: 700;
+/* HP: sapaan dalam banner navy kecil, dengan kotak tanggal di kiri (seperti widget tanggal Android). */
+.page-hero.is-phone.module-hub-greeting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
 }
 
-.search-box.module-hub-search {
-  height: 52px;
-  margin-top: 12px;
+.module-hub-date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 54px;
+  height: 58px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #ffd38f;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 17px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.module-hub-date b {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+}
+
+.module-hub-weekday {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #9fb6cf;
+}
+
+.page-hero.is-phone.module-hub-greeting .hero-chips {
+  margin-top: 8px;
+}
+
+/* Tablet dan PC: pil angka di bawah kalimat sambutan. */
+.greeting .hero-chips {
+  margin-top: 14px;
+}
+
+.greeting .hero-chip {
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+.hero-chip.is-done {
+  color: #b8f0cc;
+  border-color: rgba(120, 220, 160, 0.35);
+}
+
+/* Pencarian modul dan menu: pil putih melayang, ikon dalam lingkaran yang menyala saat diketik. */
+.search-box.module-search {
+  height: 54px;
+  margin-top: 14px;
+  padding: 0 8px 0 7px;
+  gap: 10px;
   background: var(--color-surface);
-  border: 1px solid #dfe6ef;
-  border-radius: 16px;
+  border: 1px solid #e3e9f1;
+  border-radius: 999px;
+  box-shadow:
+    0 1px 2px rgba(16, 36, 58, 0.05),
+    0 12px 26px -20px rgba(16, 36, 58, 0.5);
+}
+
+.search-box.module-search:focus-within {
+  border-color: var(--color-blue);
+  box-shadow:
+    0 0 0 4px rgba(47, 127, 214, 0.14),
+    0 12px 26px -20px rgba(16, 36, 58, 0.5);
+}
+
+.module-search-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-navy);
+  background: #eef3fa;
+  border-radius: 50%;
+  transition: color 0.2s, background 0.2s;
+}
+
+.module-search:focus-within .module-search-icon {
+  color: #ffffff;
+  background: var(--color-blue);
+}
+
+.module-search input {
+  font-weight: 500;
+}
+
+/* Tombol hapus bawaan browser diganti tombol sendiri yang sama di semua browser. */
+.module-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.module-search-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-text-muted);
+  background: #eef2f7;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  animation: pop-in 0.15s ease;
+}
+
+.module-search-clear:hover {
+  color: var(--color-text);
+  background: #e2e8f0;
 }
 
 .module-grid {
@@ -2137,39 +2313,59 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 190px;
-  padding: 16px 14px 16px 16px;
+  padding: 16px 14px 14px 16px;
   overflow: hidden;
   color: var(--color-text);
   text-decoration: none;
-  background: var(--module-tint);
-  border: 1px solid #e1e8f1;
-  border-radius: 22px;
+  /* Putih ke warna grup, dengan pendar warna grup di pojok kanan atas (gaya Material You). */
+  background:
+    radial-gradient(160px 130px at 100% 0%, color-mix(in srgb, var(--module-color) 17%, transparent), transparent 72%),
+    linear-gradient(165deg, #ffffff 0%, var(--module-tint) 64%);
+  border: 1px solid color-mix(in srgb, var(--module-color) 15%, #e6ecf3);
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px rgba(16, 36, 58, 0.05),
+    0 16px 30px -26px color-mix(in srgb, var(--module-color) 75%, #10243a);
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.25s;
+  animation: tile-rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.05) backwards;
+  animation-delay: calc(var(--tile-index, 0) * 70ms);
+}
+
+/* Kotak naik sedikit dan muncul bergantian saat halaman dibuka, seperti daftar aplikasi Android. */
+@keyframes tile-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
 }
 
 .module-card:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .module-card-watermark {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 92px;
-  opacity: 0.08;
-  transform: translate(-50%, -50%);
+  top: 44%;
+  right: -30px;
+  width: 124px;
+  opacity: 0.055;
+  transform: translateY(-50%);
   pointer-events: none;
 }
 
 .module-card-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   color: #ffffff;
-  background: var(--module-color);
-  border-radius: 50%;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--module-color) 70%, #ffffff) 0%, var(--module-color) 72%);
+  border-radius: 15px;
+  box-shadow:
+    0 10px 18px -10px var(--module-color),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .module-card-badges {
@@ -2196,7 +2392,8 @@ kbd {
 
 .module-card-late {
   color: #ffffff;
-  background: #c62828;
+  background: linear-gradient(135deg, #e5484d, #c62828);
+  box-shadow: 0 6px 12px -6px rgba(198, 40, 40, 0.75);
 }
 
 .module-card-new {
@@ -2215,14 +2412,17 @@ kbd {
 .module-card-name {
   position: relative;
   margin-top: auto;
-  padding-top: 24px;
+  padding-top: 20px;
   font-size: 18px;
-  line-height: 1.25;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.2px;
 }
 
 .module-card-sections {
   position: relative;
-  font-size: 13px;
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--color-text-muted);
 }
 
@@ -2230,19 +2430,242 @@ kbd {
   position: relative;
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 14px;
+  gap: 7px;
+  font-size: 13px;
   font-weight: 700;
+  color: var(--color-text-muted);
 }
 
 .module-card-waiting b {
+  font-family: var(--font-heading);
   font-size: 28px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.5px;
   color: var(--module-color);
 }
 
-.module-hub-empty,
+/* Pil tahap di bawah nama menu, misalnya "Second approval". */
+.module-card-tag {
+  position: relative;
+  align-self: flex-start;
+  margin-top: 5px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--module-color);
+  background: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--module-color) 28%, transparent);
+  border-radius: 999px;
+}
+
+/* Keterangan menu di kotak menu: paling banyak tiga baris. */
+.module-grid.is-sections .module-card-sections {
+  display: -webkit-box;
+  margin-top: 5px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Bagian bawah kotak: bar porsi terlambat, lalu jumlah yang menunggu dan tombol panah. */
+.module-card-footer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Bar tipis: merah = porsi yang terlambat, warna grup = sisanya. */
+.module-card-meter {
+  display: flex;
+  height: 5px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--module-color) 62%, #ffffff);
+  border-radius: 999px;
+}
+
+.module-card-meter i {
+  background: #e5484d;
+  border-radius: 999px;
+}
+
+/* Selama angka dimuat: kerangka abu-abu berkilau di tempat bar dan jumlah yang menunggu. */
+.module-card-meter.is-skeleton,
+.module-card-skeleton {
+  background: linear-gradient(90deg, #e3e9f1 25%, #f5f8fb 50%, #e3e9f1 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.module-card-skeleton {
+  display: block;
+  align-self: center;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.module-card-skeleton.is-number {
+  width: 34px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.module-card-skeleton.is-word {
+  width: 52px;
+}
+
+/* Tidak ada yang menunggu: centang hijau "All done", kotaknya sedikit diredupkan supaya menu yang masih
+   ada kerjaannya lebih menonjol. */
+.module-card.is-done {
+  background: linear-gradient(165deg, #ffffff 0%, color-mix(in srgb, var(--module-tint) 55%, #ffffff) 70%);
+  box-shadow: 0 1px 2px rgba(16, 36, 58, 0.05);
+}
+
+.module-card.is-done .module-card-icon {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+.module-card.is-done .module-card-waiting {
+  align-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-success);
+}
+
+.module-card-done-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #ffffff;
+  background: var(--color-success);
+  border-radius: 50%;
+  animation: pop-in 0.25s ease backwards;
+}
+
+.module-card.is-done .module-card-open {
+  color: var(--module-color);
+  background: color-mix(in srgb, var(--module-color) 14%, #ffffff);
+  box-shadow: none;
+}
+
+/* Tombol bulat panah di kanan bawah kotak, tanda kotak bisa dibuka. */
+.module-card-open {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  color: #ffffff;
+  background: var(--module-color);
+  border-radius: 50%;
+  box-shadow: 0 8px 14px -8px var(--module-color);
+  transition: background 0.2s;
+}
+
+/* Riak saat kotak disentuh (ripple Android), mulai dari titik sentuhan. */
+.module-card-ripple {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  background: var(--module-color);
+  border-radius: 50%;
+  opacity: 0.2;
+  pointer-events: none;
+  transform: scale(0);
+  animation: tile-ripple 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes tile-ripple {
+  to {
+    opacity: 0;
+    transform: scale(36);
+  }
+}
+
+/* ---------- Halaman grup modul (misalnya Finance): banner grup dan kotak-kotak menunya ---------- */
+
+/* Ikon grup di banner: kotak membulat berwarna grup, seperti ikon aplikasi. */
+.module-group-hero-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: #ffffff;
+  background: var(--module-color);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.page-hero.is-phone.module-group-hero {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.page-hero.is-phone.module-group-hero .hero-chips {
+  margin-top: 7px;
+}
+
+.page-hero.module-group-hero:not(.is-phone) h1 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-hero.module-group-hero:not(.is-phone) .module-group-hero-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+}
+
+/* Subjudul kecil di atas kartu modul / kotak menu, seperti subheader daftar di Android. */
+.module-subheader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 16px 2px 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.module-subheader span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.module-subheader + .module-grid {
+  margin-top: 10px;
+}
+
+/* Di kotak menu, judul tepat di bawah ikon (sejajar antar kotak) dan jumlah yang menunggu di dasar kotak. */
+.module-grid.is-sections .module-card-name {
+  margin-top: 0;
+  padding-top: 16px;
+}
+
+.module-grid.is-sections .module-card-footer {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.module-empty,
 .queue-empty {
   margin: 10px 0 0;
   padding: 34px 10px;
@@ -2254,7 +2677,7 @@ kbd {
   border-radius: 16px;
 }
 
-.module-hub-empty b,
+.module-empty b,
 .queue-empty b {
   display: block;
   margin-bottom: 4px;
@@ -2530,20 +2953,34 @@ html:has(.pull-to-refresh) {
   transform: scale(0.985);
 }
 
-/* PVL yang sudah terlambat: garis merah di kiri kartu. */
+/*
+ * Garis di kiri kartu, warnanya sama dengan label lama menunggu: hijau = baru, kuning = mulai lama,
+ * merah = terlambat.
+ */
+.pvl-card.is-fresh {
+  --card-stripe: #2fa36b;
+}
+
+.pvl-card.is-aging {
+  --card-stripe: #e9a23b;
+}
+
 .pvl-card.is-late {
-  box-shadow: inset 4px 0 0 #e24c4c;
+  --card-stripe: #e24c4c;
+}
+
+.pvl-card:is(.is-fresh, .is-aging, .is-late) {
+  box-shadow: inset 4px 0 0 var(--card-stripe);
 }
 
 .pvl-card.is-selected {
   padding: 11px;
   background: #eaf3ff;
   border: 2px solid #2a7de1;
-  box-shadow: 0 0 0 4px rgba(42, 125, 225, 0.14), 0 6px 16px rgba(42, 125, 225, 0.12);
-}
-
-.pvl-card.is-selected.is-late {
-  box-shadow: 0 0 0 4px rgba(42, 125, 225, 0.14), inset 4px 0 0 #e24c4c;
+  box-shadow:
+    0 0 0 4px rgba(42, 125, 225, 0.14),
+    0 6px 16px rgba(42, 125, 225, 0.12),
+    inset 4px 0 0 var(--card-stripe, transparent);
 }
 
 /* Di HP kartu yang tidak dipilih sedikit pudar selama memilih. */
@@ -2718,6 +3155,17 @@ html:has(.pull-to-refresh) {
   color: var(--color-text-soft);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* Payment List: rekening pembayar di depan keterangan. */
+.pvl-card-account {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.pvl-card-account svg {
+  margin-right: 4px;
+  vertical-align: -1px;
 }
 
 .pvl-card-box {
@@ -3002,6 +3450,11 @@ html:has(.pull-to-refresh) {
   color: #8fa7c1;
 }
 
+/* Payment List: kotak total mengisi dua kolom di samping "Pay from". */
+.drawer-facts .is-double {
+  grid-column: span 2;
+}
+
 .drawer-body {
   display: flex;
   flex: 1;
@@ -3219,6 +3672,13 @@ html:has(.pull-to-refresh) {
   color: #ffb4ad;
 }
 
+/* Baris kedua di bawah kartu detail HP (Payment List): rekening pembayar dan first approval. */
+.pvl-detail-sub + .pvl-detail-sub {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  margin-top: 6px;
+}
+
 .pvl-detail-body {
   margin: 12px 0 16px;
 }
@@ -3311,10 +3771,6 @@ html:has(.pull-to-refresh) {
 /* ---------- Tablet dan PC: susunan sama, ukuran sedikit lebih besar ---------- */
 
 @media (min-width: 601px) {
-  .module-hub-title {
-    font-size: 24px;
-  }
-
   .module-grid {
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 16px;
@@ -3451,18 +3907,14 @@ html:has(.pull-to-refresh) {
   transform: none;
 }
 
-/* Garis tipis di kiri baris: merah = terlambat, biru = dipilih. */
-.pvl-rows .pvl-card.is-late {
-  box-shadow: inset 3px 0 0 #e24c4c;
+/* Garis tipis di kiri baris menurut lama menunggu (hijau, kuning, merah); baris yang dipilih berlatar biru. */
+.pvl-rows .pvl-card:is(.is-fresh, .is-aging, .is-late) {
+  box-shadow: inset 3px 0 0 var(--card-stripe);
 }
 
 .pvl-rows .pvl-card.is-selected {
   background: #edf4ff;
-  box-shadow: inset 3px 0 0 var(--color-blue);
-}
-
-.pvl-rows .pvl-card.is-selected.is-late {
-  box-shadow: inset 3px 0 0 #e24c4c;
+  box-shadow: inset 3px 0 0 var(--card-stripe, var(--color-blue));
 }
 
 .pvl-rows .pvl-card.is-skeleton {
@@ -3595,11 +4047,9 @@ html:has(.pull-to-refresh) {
 @media (hover: hover) {
   .pvl-cards.is-stacked .pvl-card:not(.is-selected):not(.is-skeleton):hover {
     border-color: #c5d3e3;
-    box-shadow: 0 10px 22px -14px rgba(31, 58, 82, 0.45);
-  }
-
-  .pvl-cards.is-stacked .pvl-card.is-late:not(.is-selected):hover {
-    box-shadow: inset 4px 0 0 #e24c4c, 0 10px 22px -14px rgba(31, 58, 82, 0.45);
+    box-shadow:
+      inset 4px 0 0 var(--card-stripe, transparent),
+      0 10px 22px -14px rgba(31, 58, 82, 0.45);
   }
 
   .pvl-card:not(.is-selected) .pvl-card-check:hover .pvl-checkbox {
@@ -3617,8 +4067,14 @@ html:has(.pull-to-refresh) {
   }
 
   .module-card:hover {
-    box-shadow: 0 14px 28px -18px rgba(31, 58, 82, 0.55);
-    transform: translateY(-2px);
+    box-shadow:
+      0 1px 2px rgba(16, 36, 58, 0.05),
+      0 20px 34px -22px color-mix(in srgb, var(--module-color) 80%, #10243a);
+    transform: translateY(-3px);
+  }
+
+  .module-card:hover .module-card-open {
+    background: color-mix(in srgb, var(--module-color) 82%, #000000);
   }
 }
 
@@ -3948,8 +4404,110 @@ html:has(.pull-to-refresh) {
   }
 }
 
+/* ---------- Animasi pindah halaman (View Transitions), seperti aplikasi Android ---------- */
+
+/*
+ * Isi halaman yang bergeser; navbar punya lapisan sendiri supaya tetap diam dan selalu di atas isi halaman.
+ * Namanya hanya dipasang selama animasi berjalan: view-transition-name membuat lapisan tumpukan (stacking
+ * context) sendiri, yang kalau dipasang terus akan menaruh panel detail (drawer) di bawah navbar.
+ */
+html:active-view-transition .main-content {
+  view-transition-name: page;
+}
+
+html:active-view-transition .navbar {
+  view-transition-name: navbar;
+}
+
+/* Latar halaman tidak ikut dianimasikan. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/*
+ * Membuka menu: halaman lama memudar cepat sambil mulai bergeser ke kiri, baru setelah hilang halaman baru masuk
+ * dari kanan (pola "shared axis" Material Design). Berurutan, jadi isi dua halaman tidak pernah terlihat
+ * bertumpuk.
+ */
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(page) {
+  animation-name: page-exit-to-left;
+}
+
+::view-transition-new(page) {
+  animation-name: page-enter-from-right;
+}
+
+/* Kembali (tombol Back, tombol kembali browser/HP): arahnya dibalik. */
+html[data-page-transition='back']::view-transition-old(page) {
+  animation-name: page-exit-to-right;
+}
+
+html[data-page-transition='back']::view-transition-new(page) {
+  animation-name: page-enter-from-left;
+}
+
+/* Halaman lama sudah hilang di 30% pertama; halaman baru baru muncul setelahnya. */
+@keyframes page-exit-to-left {
+  30%,
+  100% {
+    opacity: 0;
+  }
+
+  100% {
+    transform: translateX(-30px);
+  }
+}
+
+@keyframes page-enter-from-right {
+  0%,
+  30% {
+    opacity: 0;
+  }
+
+  0% {
+    transform: translateX(30px);
+  }
+}
+
+@keyframes page-exit-to-right {
+  30%,
+  100% {
+    opacity: 0;
+  }
+
+  100% {
+    transform: translateX(30px);
+  }
+}
+
+@keyframes page-enter-from-left {
+  0%,
+  30% {
+    opacity: 0;
+  }
+
+  0% {
+    transform: translateX(-30px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
 
 interface QueuePaginationProperties {
@@ -10,9 +11,9 @@ interface QueuePaginationProperties {
   pageCount: number
   pageSize: number
   pageSizeOptions: readonly number[]
-  /** Jumlah PVL yang cocok dengan pencarian (yang dibagi ke halaman-halaman). */
+  /** Jumlah dokumen yang cocok dengan pencarian (yang dibagi ke halaman-halaman). */
   matchingCount: number
-  /** Jumlah semua PVL di antrean, untuk keterangan saat sedang mencari. */
+  /** Jumlah semua dokumen di antrean, untuk keterangan saat sedang mencari. */
   totalCount: number
   onChangePage: (pageNumber: number) => void
   onChangePageSize: (pageSize: number) => void
@@ -32,6 +33,7 @@ export function QueuePagination({
   onChangePage,
   onChangePageSize,
 }: QueuePaginationProperties) {
+  const { shortName } = useApprovalQueueDefinition()
   const firstRowNumber = matchingCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1
   const lastRowNumber = Math.min(pageNumber * pageSize, matchingCount)
   const isSearching = matchingCount !== totalCount
@@ -43,11 +45,13 @@ export function QueuePagination({
         {needsPaging ? (
           <>
             Showing <b>{firstRowNumber}–{lastRowNumber}</b> of{' '}
-            {isSearching ? `${matchingCount} matching (${pluralize(totalCount, 'PVL')} in total)` : pluralize(totalCount, 'PVL')}
+            {isSearching
+              ? `${matchingCount} matching (${pluralize(totalCount, shortName)} in total)`
+              : pluralize(totalCount, shortName)}
           </>
         ) : (
           <>
-            Showing {matchingCount} of {pluralize(totalCount, 'PVL')}
+            Showing {matchingCount} of {pluralize(totalCount, shortName)}
           </>
         )}
       </span>
@@ -112,20 +116,21 @@ export function QueuePagination({
 }
 
 interface QueueScrollFooterProperties {
-  /** Jumlah PVL yang sudah tampil di daftar. */
+  /** Jumlah dokumen yang sudah tampil di daftar. */
   shownCount: number
-  /** Jumlah PVL yang cocok dengan pencarian. */
+  /** Jumlah dokumen yang cocok dengan pencarian. */
   matchingCount: number
-  /** Jumlah semua PVL di antrean, untuk keterangan saat sedang mencari. */
+  /** Jumlah semua dokumen di antrean, untuk keterangan saat sedang mencari. */
   totalCount: number
   onShowMore: () => void
 }
 
 /**
  * Bagian bawah daftar di HP (tanpa halaman, seperti aplikasi Android): saat daftar digulung mendekati bawah,
- * PVL berikutnya otomatis ditambahkan. Setelah semua tampil, keterangan "All 11 PVLs shown".
+ * dokumen berikutnya otomatis ditambahkan. Setelah semua tampil, keterangan "All 11 PVLs shown".
  */
 export function QueueScrollFooter({ shownCount, matchingCount, totalCount, onShowMore }: QueueScrollFooterProperties) {
+  const { shortName } = useApprovalQueueDefinition()
   const footerElement = useRef<HTMLElement>(null)
   const hasMore = shownCount < matchingCount
 
@@ -134,7 +139,7 @@ export function QueueScrollFooter({ shownCount, matchingCount, totalCount, onSho
     if (!element || !hasMore) return
 
     // Dipasang ulang setiap kali jumlah yang tampil bertambah: kalau bagian bawah masih terlihat
-    // (layar tinggi, daftar pendek), PVL berikutnya langsung ditambahkan lagi.
+    // (layar tinggi, daftar pendek), dokumen berikutnya langsung ditambahkan lagi.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) onShowMore()
@@ -152,12 +157,12 @@ export function QueueScrollFooter({ shownCount, matchingCount, totalCount, onSho
       {hasMore ? (
         <>
           <span className="queue-scroll-spinner" aria-hidden="true" />
-          Loading more PVLs…
+          Loading more {shortName}s…
         </>
       ) : isSearching ? (
-        `All ${matchingCount} matching ${matchingCount === 1 ? 'PVL' : 'PVLs'} shown`
+        `All ${matchingCount} matching ${matchingCount === 1 ? shortName : `${shortName}s`} shown`
       ) : (
-        `All ${pluralize(totalCount, 'PVL')} shown`
+        `All ${pluralize(totalCount, shortName)} shown`
       )}
     </footer>
   )

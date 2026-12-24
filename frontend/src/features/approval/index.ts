@@ -1,9 +1,21 @@
 // "Pintu depan" fitur approval.
 // Bagian lain aplikasi cukup import dari '@/features/approval'.
 
-export { PaymentVoucherListApprovalBoard } from './components/PaymentVoucherListApprovalBoard'
-export { countLateAndNewLists } from './formatters'
-export { useApprovalOverview } from './hooks/useApprovalOverview'
-export { usePaymentVoucherListsWaitingForApproval } from './hooks/usePaymentVoucherListsWaitingForApproval'
+export {
+  APPROVAL_QUEUES,
+  PAYMENT_LIST_SECOND_QUEUE,
+  PAYMENT_VOUCHER_LIST_QUEUE,
+  type ApprovalQueueDefinition,
+  type ApprovalQueueId,
+} from './approvalQueues'
+export { ApprovalQueueBoard } from './components/ApprovalQueueBoard'
+export { countLateAndNew } from './formatters'
+export { useApprovalOverview, useRefreshableApprovalOverview } from './hooks/useApprovalOverview'
 
-export type { ApprovalAction, ApprovalOverview, PaymentVoucherInList, PaymentVoucherList } from './types'
+export type {
+  ApprovalAction,
+  ApprovalOverview,
+  ApprovalQueueOverview,
+  PaymentVoucherInList,
+  PaymentVoucherList,
+} from './types'

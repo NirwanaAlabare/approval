@@ -3,18 +3,19 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { getReadableErrorMessage } from '@/lib/getReadableErrorMessage'
 
-import { fetchPaymentVoucherListsWaitingForApproval } from '../api/paymentVoucherListApprovalApi'
+import { fetchListsWaitingForApproval } from '../api/listApprovalApi'
+import type { ApprovalQueueDefinition } from '../approvalQueues'
 import type { PaymentVoucherList } from '../types'
 
 /**
- * Mengambil daftar PVL yang menunggu approval.
+ * Mengambil dokumen yang menunggu di satu antrean approval.
  *
- *   const { paymentVoucherLists, isLoading, reloadPaymentVoucherLists } = usePaymentVoucherListsWaitingForApproval()
+ *   const { paymentVoucherLists, isLoading, reloadPaymentVoucherLists } = useListsWaitingForApproval(queue)
  *
  * `userHasNoAccess` bernilai true kalau backend menjawab 403: username NDS pengguna
- * belum diberi menu "Approval Payment Voucher List" di SignalBit.
+ * belum diberi menu antrean ini (queue.signalBitMenu) di SignalBit.
  */
-export function usePaymentVoucherListsWaitingForApproval() {
+export function useListsWaitingForApproval(queue: ApprovalQueueDefinition) {
   const [paymentVoucherLists, setPaymentVoucherLists] = useState<PaymentVoucherList[]>([])
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -26,7 +27,7 @@ export function usePaymentVoucherListsWaitingForApproval() {
     // Kalau komponen sudah ditutup sebelum data datang, hasilnya diabaikan.
     let componentIsStillOpen = true
 
-    fetchPaymentVoucherListsWaitingForApproval()
+    fetchListsWaitingForApproval(queue)
       .then((listsFromBackend) => {
         if (!componentIsStillOpen) return
         setPaymentVoucherLists(listsFromBackend)
@@ -46,7 +47,7 @@ export function usePaymentVoucherListsWaitingForApproval() {
     return () => {
       componentIsStillOpen = false
     }
-  }, [reloadRequestNumber])
+  }, [queue, reloadRequestNumber])
 
   const reloadPaymentVoucherLists = useCallback(() => {
     setIsLoading(true)

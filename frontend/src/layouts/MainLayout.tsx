@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
 import ndsLogo from '@/assets/nds-logo.png'
 import { MenuIcon } from '@/components/icons'
 import { useApprovalOverview } from '@/features/approval'
+import { listenToBrowserBack } from '@/lib/pageTransition'
 
 import { ProfileMenu } from './ProfileMenu'
 import { SideMenu } from './SideMenu'
@@ -17,9 +18,11 @@ export function MainLayout() {
   const { pathname } = useLocation()
   // Dimuat ulang setiap pindah halaman, supaya angka di menu samping tidak ketinggalan.
   const approvalOverview = useApprovalOverview(pathname)
-  const waitingApprovalCount = approvalOverview?.hasAccess ? approvalOverview.waitingCount : 0
 
   const closeSideMenu = useCallback(() => setSideMenuIsOpen(false), [])
+
+  // Tombol kembali browser/HP: halaman sebelumnya masuk dari kiri.
+  useEffect(() => listenToBrowserBack(), [])
 
   return (
     <div className="main-layout">
@@ -43,7 +46,7 @@ export function MainLayout() {
         <ProfileMenu />
       </header>
 
-      <SideMenu isOpen={sideMenuIsOpen} waitingApprovalCount={waitingApprovalCount} onClose={closeSideMenu} />
+      <SideMenu isOpen={sideMenuIsOpen} approvalOverview={approvalOverview} onClose={closeSideMenu} />
 
       <main className="main-content">
         <Outlet />

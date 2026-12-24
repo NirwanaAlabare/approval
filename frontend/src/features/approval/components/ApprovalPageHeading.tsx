@@ -3,10 +3,10 @@ import type { ReactNode } from 'react'
 import { ClipboardCheckIcon, ClockIcon, FileStackIcon } from '@/components/icons'
 import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
 
+import { useApprovalQueueDefinition, type ApprovalQueueDefinition } from '../approvalQueues'
 import { formatWaitingTime, getWaitingSeverity } from '../formatters'
 import type { PaymentVoucherList } from '../types'
 
-const PAGE_TITLE = 'Payment Voucher List'
 /** Dipakai aria-labelledby di daftar antrean. */
 const PAGE_TITLE_ID = 'queue-page-title'
 
@@ -19,17 +19,31 @@ interface ApprovalPageHeadingProperties {
 }
 
 /**
- * Judul halaman Payment Voucher List dalam banner navy. Di HP banner kecil: judul dan satu baris angka ringkas;
- * di tablet dan PC banner besar dengan keterangan dan tiga kotak angka ringkasan antrean.
+ * Judul halaman antrean dalam banner navy (judul dan tahap approval dari definisi antrean).
+ * Di HP banner kecil: judul dan satu baris angka ringkas; di tablet dan PC banner besar dengan keterangan
+ * dan tiga kotak angka ringkasan antrean.
  */
 export function ApprovalPageHeading({ queueSummary }: ApprovalPageHeadingProperties) {
+  const queue = useApprovalQueueDefinition()
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
+
+  const title = (
+    <h1 id={PAGE_TITLE_ID}>
+      {queue.title}
+      {queue.stageLabel && (
+        <>
+          {' '}
+          <span className="hero-stage">{queue.stageLabel}</span>
+        </>
+      )}
+    </h1>
+  )
 
   if (isPhoneScreen) {
     return (
       <section className="page-hero is-phone">
-        <h1 id={PAGE_TITLE_ID}>{PAGE_TITLE}</h1>
-        {queueSummary && <QueueStatChips {...queueSummary} />}
+        {title}
+        {queueSummary && <QueueStatChips queue={queue} {...queueSummary} />}
       </section>
     )
   }
@@ -41,44 +55,41 @@ export function ApprovalPageHeading({ queueSummary }: ApprovalPageHeadingPropert
           <ClipboardCheckIcon size={14} />
           Approvals
         </span>
-        <h1 id={PAGE_TITLE_ID}>{PAGE_TITLE}</h1>
-        <p>
-          Draft PVLs waiting for your approval. Open a card to review its payment vouchers, or tick several PVLs to
-          approve them in one go.
-        </p>
+        {title}
+        <p>{queue.heroDescription}</p>
       </div>
-      {queueSummary && <QueueStats {...queueSummary} />}
+      {queueSummary && <QueueStats queue={queue} {...queueSummary} />}
     </section>
   )
 }
 
-type QueueSummary = NonNullable<ApprovalPageHeadingProperties['queueSummary']>
+type QueueSummary = NonNullable<ApprovalPageHeadingProperties['queueSummary']> & { queue: ApprovalQueueDefinition }
 
-/** Angka ringkasan antrean: jumlah PVL, jumlah Payment Voucher di dalamnya, dan PVL yang paling lama menunggu. */
+/** Angka ringkasan antrean: jumlah dokumen, jumlah Payment Voucher di dalamnya, dan yang paling lama menunggu. */
 function summarizeQueue(paymentVoucherLists: PaymentVoucherList[]) {
   const totalPaymentVouchers = paymentVoucherLists.reduce((sum, list) => sum + list.paymentVoucherCount, 0)
-  const oldestPaymentVoucherList = paymentVoucherLists.at(0) // backend mengurutkan dari yang paling lama dibuat
-  const oldestIsOverdue =
-    oldestPaymentVoucherList !== undefined && getWaitingSeverity(oldestPaymentVoucherList.createdAt) === 'overdue'
-  return { totalPaymentVouchers, oldestPaymentVoucherList, oldestIsOverdue }
+  const longestWaitingList = paymentVoucherLists.at(0) // backend mengurutkan dari yang paling lama menunggu
+  const longestWaitIsOverdue =
+    longestWaitingList !== undefined && getWaitingSeverity(longestWaitingList.waitingSince) === 'overdue'
+  return { totalPaymentVouchers, longestWaitingList, longestWaitIsOverdue }
 }
 
 /** HP: angka ringkasan sebagai pil kecil dalam satu baris. */
-function QueueStatChips({ paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
-  const { totalPaymentVouchers, oldestPaymentVoucherList, oldestIsOverdue } = summarizeQueue(paymentVoucherLists)
+function QueueStatChips({ queue, paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
+  const { totalPaymentVouchers, longestWaitingList, longestWaitIsOverdue } = summarizeQueue(paymentVoucherLists)
   if (!hasLoadedOnce) return null
 
   return (
     <div className="hero-chips">
       <span className="hero-chip">
-        <b>{paymentVoucherLists.length}</b> {paymentVoucherLists.length === 1 ? 'PVL' : 'PVLs'}
+        <b>{paymentVoucherLists.length}</b> {paymentVoucherLists.length === 1 ? queue.shortName : `${queue.shortName}s`}
       </span>
       <span className="hero-chip">
         <b>{totalPaymentVouchers}</b> {totalPaymentVouchers === 1 ? 'voucher' : 'vouchers'}
       </span>
-      {oldestPaymentVoucherList && (
-        <span className={oldestIsOverdue ? 'hero-chip is-alert' : 'hero-chip'}>
-          Oldest <b>{formatWaitingTime(oldestPaymentVoucherList.createdAt)}</b>
+      {longestWaitingList && (
+        <span className={longestWaitIsOverdue ? 'hero-chip is-alert' : 'hero-chip'}>
+          Oldest <b>{formatWaitingTime(longestWaitingList.waitingSince)}</b>
         </span>
       )}
     </div>
@@ -86,8 +97,8 @@ function QueueStatChips({ paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
 }
 
 /** Tablet dan PC: tiga kotak angka di banner. */
-function QueueStats({ paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
-  const { totalPaymentVouchers, oldestPaymentVoucherList, oldestIsOverdue } = summarizeQueue(paymentVoucherLists)
+function QueueStats({ queue, paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
+  const { totalPaymentVouchers, longestWaitingList, longestWaitIsOverdue } = summarizeQueue(paymentVoucherLists)
 
   return (
     <div className="hero-stats">
@@ -95,20 +106,20 @@ function QueueStats({ paymentVoucherLists, hasLoadedOnce }: QueueSummary) {
         icon={<ClipboardCheckIcon size={15} />}
         label="Awaiting approval"
         value={hasLoadedOnce ? paymentVoucherLists.length : '–'}
-        note={paymentVoucherLists.length === 1 ? 'Payment Voucher List' : 'Payment Voucher Lists'}
+        note={paymentVoucherLists.length === 1 ? queue.documentName : `${queue.documentName}s`}
       />
       <HeroStat
         icon={<FileStackIcon size={15} />}
         label="Payment vouchers"
         value={hasLoadedOnce ? totalPaymentVouchers : '–'}
-        note="Across all Draft PVLs"
+        note={`Across all waiting ${queue.shortName}s`}
       />
       <HeroStat
         icon={<ClockIcon size={15} />}
         label="Oldest request"
-        value={oldestPaymentVoucherList ? formatWaitingTime(oldestPaymentVoucherList.createdAt) : '–'}
-        note={oldestPaymentVoucherList?.plNumber ?? 'Queue is empty'}
-        isAlert={oldestIsOverdue}
+        value={longestWaitingList ? formatWaitingTime(longestWaitingList.waitingSince) : '–'}
+        note={longestWaitingList?.plNumber ?? 'Queue is empty'}
+        isAlert={longestWaitIsOverdue}
       />
     </div>
   )

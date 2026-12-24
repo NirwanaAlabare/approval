@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { ChevronUpIcon } from '@/components/icons'
 
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import { formatAmount, formatShare } from '../formatters'
 import {
   sortGroupSummaries,
@@ -26,13 +27,14 @@ interface PaymentVoucherGroupSummaryTableProperties {
 
 /**
  * Tab ringkasan di panel detail: satu baris per supplier (atau profit center) dengan nomor PV,
- * jumlah voucher, total per mata uang, dan bagiannya dari total PVL. Klik judul kolom untuk mengurutkan.
+ * jumlah voucher, total per mata uang, dan bagiannya dari total dokumen. Klik judul kolom untuk mengurutkan.
  */
 export function PaymentVoucherGroupSummaryTable({
   summaries,
   groupColumnLabel,
   emptyMessage,
 }: PaymentVoucherGroupSummaryTableProperties) {
+  const { shortName } = useApprovalQueueDefinition()
   const [sort, setSort] = useState<GroupSummarySort>({ key: 'name', direction: 'ascending' })
   const sortedSummaries = useMemo(() => sortGroupSummaries(summaries, sort), [summaries, sort])
 
@@ -70,7 +72,7 @@ export function PaymentVoucherGroupSummaryTable({
             {renderSortableHeader('vouchers', 'Vouchers', 'column-center')}
             {renderSortableHeader(
               'total',
-              'Total · share of PVL',
+              `Total · share of ${shortName}`,
               'column-number',
               'Sorts by amount within each currency, main currency first',
             )}
@@ -112,10 +114,12 @@ export function PaymentVoucherGroupSummaryTable({
   )
 }
 
-/** Batang kecil + persen: seberapa besar bagian ini dari total PVL di mata uang yang sama. */
+/** Batang kecil + persen: seberapa besar bagian ini dari total dokumen di mata uang yang sama. */
 function ShareMeter({ share, currency }: { share: number; currency: string }) {
+  const { shortName } = useApprovalQueueDefinition()
+
   return (
-    <span className="share-meter" title={`${formatShare(share)} of this PVL's ${currency} total`}>
+    <span className="share-meter" title={`${formatShare(share)} of this ${shortName}'s ${currency} total`}>
       <span className="share-meter-track">
         <span className="share-meter-fill" style={{ width: `${Math.min(100, share * 100)}%` }} />
       </span>

@@ -1,8 +1,16 @@
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 
-import { CalendarIcon, CheckIcon, ChevronRightIcon } from '@/components/icons'
+import { CalendarIcon, CheckIcon, ChevronRightIcon, WalletIcon } from '@/components/icons'
 
-import { formatDate, formatWaitingTime, getWaitingDays, getWaitingSeverity, pluralize } from '../formatters'
+import { useApprovalQueueDefinition } from '../approvalQueues'
+import {
+  formatDate,
+  formatPayingAccount,
+  formatWaitingTime,
+  getWaitingDays,
+  getWaitingSeverity,
+  pluralize,
+} from '../formatters'
 import type { PaymentVoucherList } from '../types'
 import { CurrencyTotalLines } from './PaymentVoucherListParts'
 
@@ -12,15 +20,15 @@ const LONG_PRESS_DELAY_MS = 450
 const LONG_PRESS_MOVE_TOLERANCE_PX = 8
 
 /**
- * "stacked" = tiap PVL satu kartu dengan isi bertumpuk (HP, layar sempit);
- * "row" = semua PVL dalam satu kartu berbentuk tabel ringkas, satu baris per PVL (layar lebar).
+ * "stacked" = tiap dokumen satu kartu dengan isi bertumpuk (HP, layar sempit);
+ * "row" = semua dokumen dalam satu kartu berbentuk tabel ringkas, satu baris per dokumen (layar lebar).
  */
 export type PaymentVoucherListCardLayout = 'stacked' | 'row'
 
 interface PaymentVoucherListCardsProperties {
   paymentVoucherLists: PaymentVoucherList[]
   selectedPlNumbers: string[]
-  /** true kalau ada PVL yang dipilih (di halaman mana pun). */
+  /** true kalau ada dokumen yang dipilih (di halaman mana pun). */
   isSelecting: boolean
   /**
    * true (tablet, PC): kotak centang kecil selalu tampil, dan klik kartu selalu membuka detail.
@@ -29,14 +37,14 @@ interface PaymentVoucherListCardsProperties {
   selectsWithCheckboxes: boolean
   layout: PaymentVoucherListCardLayout
   onToggleSelection: (plNumber: string) => void
-  /** Dipanggil saat kartu ditekan lama (layar sentuh): PVL itu ikut dipilih. */
+  /** Dipanggil saat kartu ditekan lama (layar sentuh): dokumen itu ikut dipilih. */
   onSelect: (plNumber: string) => void
   onOpen: (paymentVoucherList: PaymentVoucherList) => void
 }
 
 /**
- * Daftar PVL. Klik PVL untuk membuka detail. Untuk memilih beberapa PVL: di HP tekan lama kartunya,
- * di tablet dan PC centang kotak di kirinya.
+ * Daftar dokumen (PVL atau Payment List). Klik untuk membuka detail. Untuk memilih beberapa: di HP tekan lama
+ * kartunya, di tablet dan PC centang kotak di kirinya. Payment List menampilkan rekening pembayarnya.
  */
 export function PaymentVoucherListCards({
   paymentVoucherLists,
@@ -93,7 +101,7 @@ export function PaymentVoucherListCards({
   function clickCheckbox(event: MouseEvent) {
     event.stopPropagation()
     if (longPressJustHappened.current) {
-      // Tekan lama di kotak ini sudah memilih PVL-nya; jangan langsung dilepas lagi.
+      // Tekan lama di kotak ini sudah memilih dokumennya; jangan langsung dilepas lagi.
       event.preventDefault()
       longPressJustHappened.current = false
     }
@@ -110,12 +118,28 @@ export function PaymentVoucherListCards({
 
   const items = paymentVoucherLists.map((list) => {
     const isSelected = selectedPlNumbers.includes(list.plNumber)
-    const waitingSeverity = getWaitingSeverity(list.createdAt)
+    const waitingSeverity = getWaitingSeverity(list.waitingSince)
     const isLate = waitingSeverity === 'overdue'
-    const cardClassName = ['pvl-card', isSelected && 'is-selected', isLate && 'is-late'].filter(Boolean).join(' ')
+    // Garis di kiri kartu, warnanya sama dengan label lama menunggu: is-fresh (hijau), is-aging (kuning),
+    // is-late (merah).
+    const cardClassName = ['pvl-card', isSelected && 'is-selected', isLate ? 'is-late' : `is-${waitingSeverity}`]
+      .filter(Boolean)
+      .join(' ')
     const creatorName = list.createdBy || '-'
     const creatorInitial = (list.createdBy[0] ?? '?').toUpperCase()
-    const description = list.description && <p className="pvl-card-description">{list.description}</p>
+    // Payment List: rekening pembayar di depan keterangan, dalam satu baris yang sama.
+    const description = (list.payingAccount || list.description) && (
+      <p className="pvl-card-description">
+        {list.payingAccount && (
+          <span className="pvl-card-account">
+            <WalletIcon size={12} />
+            {formatPayingAccount(list.payingAccount)}
+          </span>
+        )}
+        {list.payingAccount && list.description && ' · '}
+        {list.description}
+      </p>
+    )
 
     const checkbox = (
       <label className="pvl-card-check" onClick={clickCheckbox}>
@@ -138,7 +162,7 @@ export function PaymentVoucherListCards({
       </label>
     )
 
-    // Tombol ini supaya PVL bisa dibuka dengan keyboard; kliknya diteruskan ke kartu.
+    // Tombol ini supaya dokumen bisa dibuka dengan keyboard; kliknya diteruskan ke kartu.
     const plNumberButton = (
       <button type="button" className="pvl-card-number">
         {list.plNumber}
@@ -147,7 +171,7 @@ export function PaymentVoucherListCards({
 
     const waitingBadge = (
       <span className={`pvl-card-age is-${waitingSeverity}`}>
-        {isLate ? `Late · ${getWaitingDays(list.createdAt)}d` : formatWaitingTime(list.createdAt)}
+        {isLate ? `Late · ${getWaitingDays(list.waitingSince)}d` : formatWaitingTime(list.waitingSince)}
       </span>
     )
 
@@ -247,14 +271,16 @@ export function PaymentVoucherListCards({
   )
 }
 
-/** Judul kolom tabel ringkas PVL (layar lebar). Kolomnya sama dengan isi tiap baris. */
+/** Judul kolom tabel ringkas (layar lebar). Kolomnya sama dengan isi tiap baris. */
 function PaymentVoucherListRowsHeader() {
+  const queue = useApprovalQueueDefinition()
+
   return (
     <div className="pvl-rows-header" aria-hidden="true">
       <span />
-      <span>Payment Voucher List</span>
+      <span>{queue.documentName}</span>
       <span className="pvl-rows-wide-only">Created by</span>
-      <span className="pvl-rows-wide-only">PVL date</span>
+      <span className="pvl-rows-wide-only">{queue.shortName} date</span>
       <span className="pvl-rows-wide-only">Vouchers</span>
       <span className="is-right">Total amount</span>
       <span className="is-center">Waiting</span>
@@ -263,7 +289,7 @@ function PaymentVoucherListRowsHeader() {
   )
 }
 
-/** Kerangka saat daftar PVL pertama kali dimuat, mengikuti bentuk daftarnya. */
+/** Kerangka saat daftar pertama kali dimuat, mengikuti bentuk daftarnya. */
 export function PaymentVoucherListCardsSkeleton({ layout }: { layout: PaymentVoucherListCardLayout }) {
   const placeholders = (
     <ul className={`pvl-cards is-${layout}`} aria-busy="true" aria-label="Loading">

@@ -74,7 +74,7 @@ export function ArrowRightIcon(properties: IconProperties) {
 export function ArrowLeftIcon(properties: IconProperties) {
   return (
     <IconFrame {...properties}>
-      <path d="M15 6l-6 6 6 6" />
+      <path d="M19 12H5M11 6l-6 6 6 6" />
     </IconFrame>
   )
 }

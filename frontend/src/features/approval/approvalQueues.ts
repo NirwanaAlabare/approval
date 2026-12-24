@@ -1,0 +1,95 @@
+import { createContext, useContext } from 'react'
+
+// ---------------------------------------------------------------------------
+// Jenis-jenis antrean approval. Semua halaman approval memakai komponen yang sama;
+// yang berbeda (alamat API, judul, singkatan, teks konfirmasi) ditulis di sini.
+// Untuk antrean baru: tambahkan definisinya di sini dan di backend (models/listApproval.go),
+// lalu buat halamannya di pages/ dan menunya di layouts/moduleGroups.ts.
+// ---------------------------------------------------------------------------
+
+/** Sama dengan ID antrean di backend (ListApprovalKind.ID). */
+export type ApprovalQueueId = 'payment-voucher-list' | 'payment-list-second'
+
+export interface ApprovalQueueDefinition {
+  id: ApprovalQueueId
+  /** Alamat API antrean ini di backend (tanpa awalan /api). */
+  apiPath: string
+  /** Alamat halaman antrean ini di aplikasi. */
+  pagePath: string
+  /** Judul halaman, misalnya "Payment List". */
+  title: string
+  /** Tahap approval kalau ada lebih dari satu, misalnya "Second approval". Tampil di samping judul. */
+  stageLabel?: string
+  /** Kalimat di banner besar (tablet, PC). */
+  heroDescription: string
+  /** Nama dokumen, misalnya "Payment Voucher List". Bentuk jamaknya cukup ditambah "s". */
+  documentName: string
+  /** Singkatan dokumen, misalnya "PVL". Bentuk jamaknya cukup ditambah "s". */
+  shortName: string
+  /** Status dokumen yang menunggu di antrean ini, seperti tertulis di label, misalnya "Draft". */
+  waitingStatusLabel: string
+  /** true kalau dokumennya punya rekening pembayar (Payment List): detail menampilkan kotak "Pay from". */
+  hasPayingAccount?: boolean
+  /** true untuk second approval: detail menampilkan siapa yang melakukan first approval. */
+  hasFirstApproval?: boolean
+  /** Penjelasan di kotak konfirmasi. */
+  approveConfirmationText: string
+  cancelConfirmationText: string
+  /** Menu SignalBit (useraccess) yang memberi akses ke antrean ini. */
+  signalBitMenu: string
+  /** Parameter alamat untuk dokumen yang detailnya terbuka, misalnya ?pvl=PVL-PV/0926/00004. */
+  openedDocumentParameter: string
+}
+
+/** Pengganti ap_dev/module/AP/approve-payment-voucher-list.php. */
+export const PAYMENT_VOUCHER_LIST_QUEUE: ApprovalQueueDefinition = {
+  id: 'payment-voucher-list',
+  apiPath: '/approval/payment-voucher-lists',
+  pagePath: '/approval/payment-voucher-list',
+  title: 'Payment Voucher List',
+  heroDescription:
+    'Draft PVLs waiting for your approval. Open a card to review its payment vouchers, or tick several PVLs to approve them in one go.',
+  documentName: 'Payment Voucher List',
+  shortName: 'PVL',
+  waitingStatusLabel: 'Draft',
+  approveConfirmationText: 'The status will change to APPROVED. An approved PVL can no longer be cancelled.',
+  cancelConfirmationText: 'The status will change to Cancel, and its payment vouchers can be added to a new PVL.',
+  signalBitMenu: 'Approval Payment Voucher List',
+  openedDocumentParameter: 'pvl',
+}
+
+/** Pengganti ap_dev/module/AP/approve-payment-list-second.php. */
+export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
+  id: 'payment-list-second',
+  apiPath: '/approval/payment-lists/second',
+  pagePath: '/approval/payment-list-second',
+  title: 'Payment List',
+  stageLabel: 'Second approval',
+  heroDescription:
+    'Payment Lists that passed first approval and wait for your second approval. Open one to review its payment vouchers and the account they are paid from, or tick several to approve them in one go.',
+  documentName: 'Payment List',
+  shortName: 'PL',
+  waitingStatusLabel: 'First approved',
+  hasPayingAccount: true,
+  hasFirstApproval: true,
+  approveConfirmationText:
+    "The status will change to SECOND APPROVED, and the payment vouchers will be paid from the Payment List's account. It can no longer be cancelled.",
+  cancelConfirmationText: 'The status will change to Cancel, and its payment vouchers can be added to a new Payment List.',
+  signalBitMenu: 'Approval Payment List Second',
+  openedDocumentParameter: 'pl',
+}
+
+export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [PAYMENT_VOUCHER_LIST_QUEUE, PAYMENT_LIST_SECOND_QUEUE]
+
+/** Antrean yang sedang dibuka. Dipasang oleh ApprovalQueueBoard untuk semua komponen di dalamnya. */
+export const ApprovalQueueContext = createContext<ApprovalQueueDefinition | null>(null)
+
+/** Tujuan tombol Back di halaman antrean (halaman grup modulnya, atau Modules). Dipasang oleh ApprovalQueueBoard. */
+export const QueueBackPathContext = createContext('/')
+
+/** Definisi antrean yang sedang dibuka (judul, singkatan, alamat API). Hanya di dalam ApprovalQueueBoard. */
+export function useApprovalQueueDefinition(): ApprovalQueueDefinition {
+  const queue = useContext(ApprovalQueueContext)
+  if (!queue) throw new Error('useApprovalQueueDefinition must be used inside ApprovalQueueBoard')
+  return queue
+}

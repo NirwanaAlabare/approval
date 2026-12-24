@@ -1,17 +1,10 @@
-import { Link } from 'react-router'
-
-import { ArrowLeftIcon } from '@/components/icons'
+import { BackLink } from '@/components/BackLink'
 import { ChangePasswordForm } from '@/features/auth'
 
 export function ChangePasswordPage() {
   return (
     <>
-      <Link to="/" className="back-link">
-        <span>
-          <ArrowLeftIcon />
-        </span>
-        Back
-      </Link>
+      <BackLink to="/" />
 
       <section className="panel narrow-panel">
         <h1 className="panel-title">Change Password</h1>

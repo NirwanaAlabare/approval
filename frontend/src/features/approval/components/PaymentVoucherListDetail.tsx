@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
+  ArrowLeftIcon,
   CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
-  ChevronLeftIcon,
   ChevronUpIcon,
   FileTextIcon,
   SearchIcon,
+  WalletIcon,
   XIcon,
 } from '@/components/icons'
 
+import { useApprovalQueueDefinition } from '../approvalQueues'
 import {
   formatDate,
   formatDateTime,
+  formatPayingAccount,
   formatWaitingTime,
   getPaymentVoucherTypeLabel,
   getWaitingDays,
@@ -54,11 +57,12 @@ function voucherMatchesSearch(voucher: PaymentVoucherInList, searchWords: string
 }
 
 /**
- * Detail satu PVL: data PVL dan totalnya, pencarian, dua tab (daftar Payment Voucher dan
- * ringkasan per supplier), dan tombol Cancel/Approve untuk PVL ini saja.
+ * Detail satu dokumen (PVL atau Payment List): datanya dan totalnya, pencarian, dua tab (daftar Payment
+ * Voucher dan ringkasan per supplier), dan tombol Cancel/Approve untuk dokumen ini saja. Payment List
+ * juga menampilkan rekening pembayar, dan untuk second approval siapa yang melakukan first approval.
  * Di tablet dan PC tampil sebagai panel dari kanan di atas daftar; di HP sebagai halaman penuh
  * (seperti prototipe "Approval HP"). Tombol Escape menutup detail.
- * Pasang dengan `key={plNumber}` supaya data dan tab kembali ke awal setiap PVL lain dibuka.
+ * Pasang dengan `key={plNumber}` supaya data dan tab kembali ke awal setiap dokumen lain dibuka.
  */
 export function PaymentVoucherListDetail({
   paymentVoucherList,
@@ -67,7 +71,8 @@ export function PaymentVoucherListDetail({
   onRequestAction,
   onClose,
 }: PaymentVoucherListDetailProperties) {
-  const { paymentVouchers, isLoading, errorMessage } = usePaymentVouchersInList(paymentVoucherList.plNumber)
+  const queue = useApprovalQueueDefinition()
+  const { paymentVouchers, isLoading, errorMessage } = usePaymentVouchersInList(queue, paymentVoucherList.plNumber)
   const [activeTab, setActiveTab] = useState<DetailTab>('payment-vouchers')
   const [searchText, setSearchText] = useState('')
   const [shownVoucherCount, setShownVoucherCount] = useState(VOUCHERS_SHOWN_PER_STEP)
@@ -122,7 +127,9 @@ export function PaymentVoucherListDetail({
     return isSearching ? `${visibleCount}/${totalCount}` : totalCount
   }
 
-  const emptyMessage = isSearching ? `Nothing matches “${searchText.trim()}”.` : 'This PVL has no active payment vouchers.'
+  const emptyMessage = isSearching
+    ? `Nothing matches “${searchText.trim()}”.`
+    : `This ${queue.shortName} has no active payment vouchers.`
 
   // Di HP voucher dibuka bertahap (kecuali saat mencari, semua hasil langsung tampil).
   // Di panel semua voucher langsung tampil; panelnya yang digulung.
@@ -151,7 +158,7 @@ export function PaymentVoucherListDetail({
           ]}
           activeTabId={activeTab}
           onChange={setActiveTab}
-          ariaLabel="PVL details"
+          ariaLabel={`${queue.shortName} details`}
           idPrefix={DETAIL_TABS_ID_PREFIX}
         />
         {!isLoading && !errorMessage && paymentVouchers.length > 0 && (
@@ -220,8 +227,17 @@ export function PaymentVoucherListDetail({
     </>
   )
 
-  const waitingSeverity = getWaitingSeverity(paymentVoucherList.createdAt)
+  const { firstApproval, payingAccount } = paymentVoucherList
+  const waitingSeverity = getWaitingSeverity(paymentVoucherList.waitingSince)
   const isLate = waitingSeverity === 'overdue'
+  // Tanggal dan lama menunggu di bawah nama orang yang membuat dokumen masuk ke antrean ini:
+  // pembuatnya, atau yang melakukan first approval (second approval).
+  const waitingLine = (
+    <>
+      {formatDateTime(paymentVoucherList.waitingSince)} ·{' '}
+      <span className={isLate ? 'is-late' : undefined}>{formatWaitingTime(paymentVoucherList.waitingSince)}</span>
+    </>
+  )
 
   if (presentation === 'drawer') {
     return (
@@ -240,11 +256,12 @@ export function PaymentVoucherListDetail({
               <div>
                 <span className="hero-kicker">
                   <FileTextIcon size={14} />
-                  Payment Voucher List
+                  {queue.documentName}
+                  {queue.stageLabel && ` · ${queue.stageLabel}`}
                 </span>
                 <h2 id="pvl-drawer-title">{paymentVoucherList.plNumber}</h2>
               </div>
-              <span className="status-pill">Draft</span>
+              <span className="status-pill">{queue.waitingStatusLabel}</span>
               <span className="spacer" />
               <button type="button" className="icon-button is-glass" onClick={onClose} aria-label="Close details">
                 <XIcon />
@@ -253,7 +270,7 @@ export function PaymentVoucherListDetail({
 
             <dl className="drawer-facts">
               <div>
-                <dt>PVL date</dt>
+                <dt>{queue.shortName} date</dt>
                 <dd>{formatDate(paymentVoucherList.plDate)}</dd>
               </div>
               <div>
@@ -261,14 +278,39 @@ export function PaymentVoucherListDetail({
                 <dd>
                   {paymentVoucherList.createdBy || '-'}
                   <small className="fact-subline">
-                    {formatDateTime(paymentVoucherList.createdAt)} ·{' '}
-                    <span className={isLate ? 'is-late' : undefined}>
-                      {formatWaitingTime(paymentVoucherList.createdAt)}
-                    </span>
+                    {queue.hasFirstApproval ? formatDateTime(paymentVoucherList.createdAt) : waitingLine}
                   </small>
                 </dd>
               </div>
-              <div className="fact-total">
+              {queue.hasFirstApproval && (
+                <div>
+                  <dt>First approved by</dt>
+                  <dd>
+                    {firstApproval?.approvedBy || '-'}
+                    <small className="fact-subline">{waitingLine}</small>
+                  </dd>
+                </div>
+              )}
+              {queue.hasPayingAccount && (
+                <div>
+                  <dt>Pay from</dt>
+                  <dd>
+                    {payingAccount ? (
+                      <>
+                        {payingAccount.name || payingAccount.accountNumber}
+                        <small className="fact-subline">
+                          {payingAccount.name && `${payingAccount.accountNumber} · `}
+                          {payingAccount.currency}
+                        </small>
+                      </>
+                    ) : (
+                      <span className="is-faded">Not set</span>
+                    )}
+                  </dd>
+                </div>
+              )}
+              {/* Payment List: total mengisi sisa baris kedua, di samping "Pay from". */}
+              <div className={queue.hasPayingAccount ? 'fact-total is-double' : 'fact-total'}>
                 <dt>Total amount</dt>
                 <dd className="fact-amounts">
                   {/* Satu baris per mata uang: IDR di atas, USD di bawahnya. */}
@@ -291,11 +333,11 @@ export function PaymentVoucherListDetail({
             <span className="spacer" />
             <button type="button" className="button button-danger-soft" onClick={() => onRequestAction('cancel')}>
               <XIcon size={16} />
-              Cancel PVL
+              Cancel {queue.shortName}
             </button>
             <button type="button" className="button button-approve" onClick={() => onRequestAction('approve')}>
               <CheckIcon size={16} />
-              Approve PVL
+              Approve {queue.shortName}
             </button>
           </footer>
         </aside>
@@ -309,7 +351,7 @@ export function PaymentVoucherListDetail({
     <section className="pvl-detail-page" aria-labelledby="pvl-detail-title">
       <button type="button" className="back-link" onClick={onClose}>
         <span>
-          <ChevronLeftIcon size={14} />
+          <ArrowLeftIcon size={16} />
         </span>
         Back
       </button>
@@ -322,11 +364,11 @@ export function PaymentVoucherListDetail({
           <div className="pvl-detail-heading">
             <h1 id="pvl-detail-title">{paymentVoucherList.plNumber}</h1>
             <div className="pvl-detail-tags">
-              <span className="pvl-detail-status">Draft</span>
+              <span className="pvl-detail-status">{queue.waitingStatusLabel}</span>
               <span className={`pvl-card-age is-${waitingSeverity}`}>
                 {isLate
-                  ? `Late · ${pluralize(getWaitingDays(paymentVoucherList.createdAt) ?? 0, 'day')}`
-                  : formatWaitingTime(paymentVoucherList.createdAt)}
+                  ? `Late · ${pluralize(getWaitingDays(paymentVoucherList.waitingSince) ?? 0, 'day')}`
+                  : formatWaitingTime(paymentVoucherList.waitingSince)}
               </span>
             </div>
           </div>
@@ -354,6 +396,18 @@ export function PaymentVoucherListDetail({
           </span>
           <span>Created by {paymentVoucherList.createdBy || '-'}</span>
         </div>
+
+        {(payingAccount || firstApproval) && (
+          <div className="pvl-detail-sub">
+            {payingAccount && (
+              <span>
+                <WalletIcon size={12} />
+                {formatPayingAccount(payingAccount)}
+              </span>
+            )}
+            {firstApproval && <span>First approved by {firstApproval.approvedBy}</span>}
+          </div>
+        )}
       </header>
 
       <div className="pvl-detail-body">{detailBody}</div>

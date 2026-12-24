@@ -9,6 +9,19 @@ definitions:
     - old_password
     - password
     type: object
+  controllers.ListActionInput:
+    properties:
+      pl_numbers:
+        example:
+        - PL-PV/0926/00021
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - pl_numbers
+    type: object
   controllers.LoginInput:
     properties:
       password:
@@ -24,19 +37,6 @@ definitions:
     - password
     - username
     type: object
-  controllers.PaymentVoucherListActionInput:
-    properties:
-      pl_numbers:
-        example:
-        - PVL-PV/0926/00005
-        items:
-          type: string
-        maxItems: 200
-        minItems: 1
-        type: array
-    required:
-    - pl_numbers
-    type: object
 info:
   contact:
     email: support@swagger.io
@@ -49,9 +49,9 @@ info:
 paths:
   /approval/overview:
     get:
-      description: 'For the navbar badge and the dashboard. Any signed-in user may
-        call it: without the "Approval Payment Voucher List" menu it answers has_access
-        false instead of 403, so pages do not log errors.'
+      description: 'For the side menu counts. Any signed-in user may call it: per
+        approval queue it answers has_access false instead of 403 when the user lacks
+        that SignalBit menu, so pages do not log errors.'
       produces:
       - application/json
       responses:
@@ -64,7 +64,109 @@ paths:
       - BearerToken: []
       summary: What is waiting for the signed-in user's approval.
       tags:
-      - Approval Payment Voucher List
+      - Approvals
+  /approval/payment-lists/second:
+    get:
+      description: SignalBit Payment Lists with status FIRST APPROVED, the one first
+        approved longest ago first, with the account they are paid from. Needs the
+        "Approval Payment List Second" menu in SignalBit useraccess for the NDS username.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List Payment Lists waiting for second approval.
+      tags:
+      - Approval Payment List Second
+  /approval/payment-lists/second/approve:
+    post:
+      description: Second approves each Payment List on its own (one transaction each)
+        and returns a result per list. Only FIRST APPROVED lists can be approved.
+        The list's from_account is copied to its payment vouchers.
+      parameters:
+      - description: Payment List numbers to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ListActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Second approve Payment Lists.
+      tags:
+      - Approval Payment List Second
+  /approval/payment-lists/second/cancel:
+    post:
+      description: Cancels each Payment List on its own (one transaction each) and
+        returns a result per list. Draft and FIRST APPROVED lists can be cancelled;
+        their payment vouchers become available for a new Payment List.
+      parameters:
+      - description: Payment List numbers to cancel (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ListActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Cancel Payment Lists.
+      tags:
+      - Approval Payment List Second
+  /approval/payment-lists/second/details:
+    get:
+      description: The rows of a Payment List that are not cancelled. pl_number is
+        a query parameter because it contains slashes.
+      parameters:
+      - description: Payment List number
+        example: PL-PV/0926/00021
+        in: query
+        name: pl_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Payment vouchers inside one Payment List.
+      tags:
+      - Approval Payment List Second
   /approval/payment-voucher-lists:
     get:
       description: SignalBit Payment Voucher Lists with status Draft, oldest first.
@@ -98,7 +200,7 @@ paths:
         name: Body
         required: true
         schema:
-          $ref: '#/definitions/controllers.PaymentVoucherListActionInput'
+          $ref: '#/definitions/controllers.ListActionInput'
       produces:
       - application/json
       responses:
@@ -123,7 +225,7 @@ paths:
         name: Body
         required: true
         schema:
-          $ref: '#/definitions/controllers.PaymentVoucherListActionInput'
+          $ref: '#/definitions/controllers.ListActionInput'
       produces:
       - application/json
       responses:

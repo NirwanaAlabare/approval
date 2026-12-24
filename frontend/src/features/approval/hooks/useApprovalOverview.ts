@@ -1,20 +1,47 @@
 import { useEffect, useState } from 'react'
 
-import { fetchApprovalOverview } from '../api/paymentVoucherListApprovalApi'
-import { listenToApprovalQueueChanges } from '../approvalQueueEvents'
+import { fetchApprovalOverview } from '../api/listApprovalApi'
+import { listenToApprovalQueueChanges, notifyApprovalQueueChanged } from '../approvalQueueEvents'
 import type { ApprovalOverview } from '../types'
 
 /**
- * Ringkasan antrean approval (jumlah PVL yang menunggu, dll.) untuk badge navbar dan Dashboard.
- * Dimuat ulang setiap `refreshKey` berubah (misalnya alamat halaman) dan setiap ada approve/cancel.
+ * Ringkasan semua antrean approval (jumlah dokumen yang menunggu, hak akses, dll.) untuk menu samping
+ * dan halaman Modules.
+ * Dimuat ulang setiap `refreshKey` berubah (misalnya alamat halaman), setiap ada approve/cancel, dan setiap
+ * aplikasi atau tab dibuka lagi (misalnya HP ditinggal lalu dibuka), supaya angkanya tidak ketinggalan.
  * Bernilai null sampai data pertama datang; kalau gagal dimuat, nilai terakhir tetap dipakai
  * karena badge hanya pelengkap.
  */
 export function useApprovalOverview(refreshKey = '') {
-  const [approvalOverview, setApprovalOverview] = useState<ApprovalOverview | null>(null)
-  const [queueChangeNumber, setQueueChangeNumber] = useState(0)
+  return useRefreshableApprovalOverview(refreshKey).approvalOverview
+}
 
-  useEffect(() => listenToApprovalQueueChanges(() => setQueueChangeNumber((number) => number + 1)), [])
+/**
+ * Sama dengan useApprovalOverview, ditambah:
+ * - isRefreshing: true selama ringkasan sedang dimuat (juga saat pertama kali);
+ * - refresh(): muat ulang semua ringkasan di halaman (termasuk angka di menu samping), misalnya untuk
+ *   tarik-untuk-refresh.
+ */
+export function useRefreshableApprovalOverview(refreshKey = '') {
+  const [approvalOverview, setApprovalOverview] = useState<ApprovalOverview | null>(null)
+  const [reloadNumber, setReloadNumber] = useState(0)
+  const [finishedRequest, setFinishedRequest] = useState<string | null>(null)
+  const request = `${refreshKey}#${reloadNumber}`
+
+  useEffect(() => {
+    const reload = () => setReloadNumber((number) => number + 1)
+    const stopListening = listenToApprovalQueueChanges(reload)
+
+    function reloadWhenShownAgain() {
+      if (document.visibilityState === 'visible') reload()
+    }
+    document.addEventListener('visibilitychange', reloadWhenShownAgain)
+
+    return () => {
+      stopListening()
+      document.removeEventListener('visibilitychange', reloadWhenShownAgain)
+    }
+  }, [])
 
   useEffect(() => {
     let componentIsStillOpen = true
@@ -26,11 +53,14 @@ export function useApprovalOverview(refreshKey = '') {
       .catch(() => {
         // Sengaja diam: halaman tetap jalan tanpa badge.
       })
+      .finally(() => {
+        if (componentIsStillOpen) setFinishedRequest(request)
+      })
 
     return () => {
       componentIsStillOpen = false
     }
-  }, [refreshKey, queueChangeNumber])
+  }, [request])
 
-  return approvalOverview
+  return { approvalOverview, isRefreshing: finishedRequest !== request, refresh: notifyApprovalQueueChanged }
 }

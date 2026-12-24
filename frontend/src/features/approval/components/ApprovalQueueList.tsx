@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { use, useState, type ReactNode } from 'react'
 
-import { CheckIcon, ChevronLeftIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
+import { BackLink } from '@/components/BackLink'
+import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
 
+import { QueueBackPathContext, useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
 import type { ApprovalAction, PaymentVoucherList } from '../types'
 import {
@@ -15,16 +16,9 @@ const LONG_PRESS_HINT_STORAGE_KEY = 'approval-long-press-hint-dismissed'
 
 export type QueueSortOrder = 'oldest-first' | 'newest-first'
 
-/** Tombol Back ke halaman Modules. Dipakai juga saat pengguna tidak punya akses. */
-export function BackToModulesLink() {
-  return (
-    <Link to="/" className="back-link">
-      <span>
-        <ChevronLeftIcon size={14} />
-      </span>
-      Back
-    </Link>
-  )
+/** Tombol Back ke halaman grup modul (atau Modules). Dipakai juga saat pengguna tidak punya akses. */
+export function QueueBackLink() {
+  return <BackLink to={use(QueueBackPathContext)} />
 }
 
 interface ApprovalQueueListProperties {
@@ -38,11 +32,11 @@ interface ApprovalQueueListProperties {
   onChangeSearchText: (newSearchText: string) => void
   sortOrder: QueueSortOrder
   onToggleSortOrder: () => void
-  /** Jumlah PVL yang cocok dengan pencarian (semua halaman). */
+  /** Jumlah dokumen yang cocok dengan pencarian (semua halaman). */
   matchingCount: number
-  /** PVL yang tampil: satu halaman (tablet, PC), atau yang sudah dimuat saat digulung (HP). */
+  /** Dokumen yang tampil: satu halaman (tablet, PC), atau yang sudah dimuat saat digulung (HP). */
   shownPaymentVoucherLists: PaymentVoucherList[]
-  /** PVL yang dipilih, termasuk yang ada di halaman lain. */
+  /** Dokumen yang dipilih, termasuk yang ada di halaman lain. */
   selectedPlNumbers: string[]
   allMatchingAreSelected: boolean
   /** true di tablet dan PC: kartu punya kotak centang; false di HP: memilih dengan tekan lama. */
@@ -58,9 +52,9 @@ interface ApprovalQueueListProperties {
 }
 
 /**
- * Antrean approval PVL (seperti prototipe "Approval HP", di semua ukuran layar): tombol Back, judul,
- * pencarian dengan tombol urutkan, jumlah PVL, bar pilihan, lalu daftar kartu.
- * Di HP beberapa PVL dipilih dengan tekan lama; di tablet dan PC dengan kotak centang di kartu.
+ * Antrean approval (seperti prototipe "Approval HP", di semua ukuran layar): tombol Back, judul,
+ * pencarian dengan tombol urutkan, jumlah dokumen, bar pilihan, lalu daftar kartu.
+ * Di HP beberapa dokumen dipilih dengan tekan lama; di tablet dan PC dengan kotak centang di kartu.
  */
 export function ApprovalQueueList({
   heading,
@@ -85,6 +79,7 @@ export function ApprovalQueueList({
   onOpen,
   listFooter,
 }: ApprovalQueueListProperties) {
+  const queue = useApprovalQueueDefinition()
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -100,15 +95,15 @@ export function ApprovalQueueList({
 
   return (
     <section className="queue-list" aria-labelledby="queue-page-title">
-      <BackToModulesLink />
+      <QueueBackLink />
       {heading}
 
       <label className="search-box queue-search">
         <SearchIcon size={18} />
         <input
           type="search"
-          placeholder="Search PVL or creator"
-          aria-label="Search PVL number, description or creator"
+          placeholder={`Search ${queue.shortName} or creator`}
+          aria-label={`Search ${queue.shortName} number, description or creator`}
           value={searchText}
           onChange={(event) => onChangeSearchText(event.target.value)}
         />
@@ -141,7 +136,8 @@ export function ApprovalQueueList({
         <>
           <div className="queue-summary">
             <span>
-              <b>{hasLoadedOnce ? totalCount : '–'}</b> {totalCount === 1 ? 'PVL' : 'PVLs'} waiting
+              <b>{hasLoadedOnce ? totalCount : '–'}</b> {totalCount === 1 ? queue.shortName : `${queue.shortName}s`}{' '}
+              waiting
             </span>
             {selectsWithCheckboxes && matchingCount > 0 && (
               <button type="button" className="queue-select-all" onClick={onSelectAllMatching}>
@@ -187,13 +183,13 @@ export function ApprovalQueueList({
               <CheckIcon size={22} />
             </span>
             <b>All caught up</b>
-            There are no Payment Voucher Lists waiting for approval.
+            There are no {queue.documentName}s waiting for {queue.stageLabel?.toLowerCase() ?? 'approval'}.
           </div>
         )
       ) : matchingCount === 0 ? (
         <div className="queue-empty">
           <b>No results found</b>
-          Nothing matches “{trimmedSearchText}”. Try a PVL number, creator, description or date.
+          Nothing matches “{trimmedSearchText}”. Try a {queue.shortName} number, creator, description or date.
         </div>
       ) : (
         <>
@@ -220,16 +216,18 @@ interface SelectionActionBarProperties {
 }
 
 /**
- * Bar di bawah layar selama ada PVL yang dipilih: jumlahnya, lalu tombol Cancel (merah) dan
+ * Bar di bawah layar selama ada dokumen yang dipilih: jumlahnya, lalu tombol Cancel (merah) dan
  * Approve (hijau). Tombol hapus pilihan sengaja jauh di atas (×), supaya tidak tertukar dengan Cancel.
  */
 export function SelectionActionBar({ selectedCount, onChooseAction }: SelectionActionBarProperties) {
+  const queue = useApprovalQueueDefinition()
+
   return (
-    <div className="selection-action-bar" role="region" aria-label="Actions for selected PVLs">
+    <div className="selection-action-bar" role="region" aria-label={`Actions for selected ${queue.shortName}s`}>
       <div className="selection-action-bar-inner">
         <span className="selection-action-bar-count">
           <small>Selected</small>
-          <b>{pluralize(selectedCount, 'PVL')}</b>
+          <b>{pluralize(selectedCount, queue.shortName)}</b>
         </span>
         <button type="button" className="approval-action-button is-cancel" onClick={() => onChooseAction('cancel')}>
           Cancel

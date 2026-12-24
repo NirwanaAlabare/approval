@@ -1,148 +1,191 @@
-import { useState, type CSSProperties } from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react'
 
-import ndsMark from '@/assets/nds-mark.png'
-import { SearchIcon } from '@/components/icons'
-import { countLateAndNewLists, usePaymentVoucherListsWaitingForApproval } from '@/features/approval'
+import { useRefreshableApprovalOverview } from '@/features/approval'
 import { useAuthentication } from '@/features/auth'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
 import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
 
-import { MODULE_GROUPS, type ModuleGroup } from './moduleGroups'
-
-interface ModuleCounts {
-  waiting: number
-  late: number
-  newToday: number
-}
+import { ModulePagePullToRefresh } from './ModulePagePullToRefresh'
+import { ModuleSearchBox } from './ModuleSearchBox'
+import { ModuleTile } from './ModuleTile'
+import {
+  MODULE_GROUPS,
+  countWaitingDocuments,
+  matchesSearchText,
+  moduleGroupPath,
+  withAccessibleSections,
+  type ModuleCounts,
+} from './moduleGroups'
 
 /**
- * Halaman "Modules" (halaman awal setelah login, di semua ukuran layar): pencarian modul dan satu kartu
- * per grup modul, berisi jumlah dokumen yang menunggu, yang terlambat, dan yang baru masuk hari ini.
- * Grup yang menunya tidak dimiliki pengguna tidak ditampilkan.
- * Di tablet dan PC ada banner sapaan di atasnya; di HP langsung judul "Modules" seperti prototipe "Approval HP".
+ * Halaman "Modules" (halaman awal setelah login, di semua ukuran layar): sapaan untuk pengguna dengan jumlah
+ * dokumen yang menunggu, pencarian modul, lalu satu kartu per grup modul.
+ * Menu yang tidak boleh dibuka pengguna tidak dihitung; grup yang tidak punya menu tersisa tidak ditampilkan.
+ * Kartu grup dengan beberapa menu membuka halaman grupnya (kotak-kotak menu); grup dengan satu menu
+ * langsung membuka menu itu.
  */
 export function ModuleHub() {
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
-  const paymentVoucherListQueue = usePaymentVoucherListsWaitingForApproval()
+  const { approvalOverview, isRefreshing, refresh } = useRefreshableApprovalOverview()
   const [searchText, setSearchText] = useState('')
 
-  /** Angka satu grup. null = masih dimuat; grup tanpa akses tidak ditampilkan. */
-  function countsFor(group: ModuleGroup): ModuleCounts | null {
-    const usesApprovalQueue = group.sections.some((section) => section.badge === 'waiting-approvals')
-    if (!usesApprovalQueue || !paymentVoucherListQueue.hasLoadedOnce) return null
-
-    const { lateCount, newTodayCount } = countLateAndNewLists(paymentVoucherListQueue.paymentVoucherLists)
-    return { waiting: paymentVoucherListQueue.paymentVoucherLists.length, late: lateCount, newToday: newTodayCount }
-  }
-
-  const accessibleGroups = MODULE_GROUPS.filter(
-    (group) =>
-      !(group.sections.some((section) => section.badge === 'waiting-approvals') && paymentVoucherListQueue.userHasNoAccess),
+  const accessibleGroups = MODULE_GROUPS.map((group) => withAccessibleSections(group, approvalOverview)).filter(
+    (group) => group.sections.length > 0,
   )
-  const searchWords = searchText.trim().toLowerCase()
   const visibleGroups = accessibleGroups.filter((group) =>
-    [group.name, group.searchWords, ...group.sections.map((section) => section.label)]
-      .join(' ')
-      .toLowerCase()
-      .includes(searchWords),
+    matchesSearchText([group.name, group.searchWords, ...group.sections.map((section) => section.label)], searchText),
   )
-
-  // Di tablet dan PC judul utama ada di banner sapaan, jadi "Modules" menjadi subjudul.
-  const ModulesTitle = isPhoneScreen ? 'h1' : 'h2'
 
   return (
     <section className="module-hub" aria-labelledby="module-hub-title">
-      {!isPhoneScreen && <GreetingBanner />}
+      <ModulePagePullToRefresh hasLoadedOnce={approvalOverview !== null} isRefreshing={isRefreshing} onRefresh={refresh} />
+      <GreetingBanner
+        isPhoneScreen={isPhoneScreen}
+        isLoading={approvalOverview === null}
+        counts={countWaitingDocuments(
+          accessibleGroups.flatMap((group) => group.sections),
+          approvalOverview,
+        )}
+      />
 
-      <ModulesTitle id="module-hub-title" className="module-hub-title">
+      <ModuleSearchBox
+        value={searchText}
+        onChange={setSearchText}
+        placeholder="Search module or menu, e.g. PVL"
+        ariaLabel="Search module"
+      />
+
+      <h2 id="module-hub-title" className="module-subheader">
         Modules
-      </ModulesTitle>
-
-      <label className="search-box module-hub-search">
-        <SearchIcon size={20} />
-        <input
-          type="search"
-          placeholder="Search module, e.g. PVL"
-          aria-label="Search module"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-        />
-      </label>
+        {visibleGroups.length > 0 && (
+          <span>{visibleGroups.length === 1 ? '1 module' : `${visibleGroups.length} modules`}</span>
+        )}
+      </h2>
 
       {accessibleGroups.length === 0 ? (
-        <p className="module-hub-empty">
+        <p className="module-empty">
           <b>No modules yet</b>
           Ask an admin to give your NDS account access to an approval menu.
         </p>
       ) : visibleGroups.length === 0 ? (
-        <p className="module-hub-empty">
+        <p className="module-empty">
           <b>No module found</b>
           Nothing matches “{searchText.trim()}”.
         </p>
       ) : (
         <div className="module-grid">
-          {visibleGroups.map((group) => (
-            <ModuleCard key={group.id} group={group} counts={countsFor(group)} />
-          ))}
+          {visibleGroups.map((group, index) => {
+            const sectionCount = group.sections.length
+            return (
+              <ModuleTile
+                key={group.id}
+                to={sectionCount > 1 ? moduleGroupPath(group) : group.sections[0].path}
+                icon={group.icon}
+                color={group.color}
+                tint={group.tint}
+                title={group.name}
+                subtitle={sectionCount === 1 ? '1 menu' : `${sectionCount} menus`}
+                counts={countWaitingDocuments(group.sections, approvalOverview)}
+                index={index}
+              />
+            )
+          })}
         </div>
       )}
     </section>
   )
 }
 
-/** Banner navy di atas halaman Modules (tablet, PC): tanggal hari ini dan sapaan untuk pengguna. */
-function GreetingBanner() {
+interface GreetingBannerProperties {
+  isPhoneScreen: boolean
+  /** Ringkasan approval belum dimuat: angka ditampilkan "–" supaya tinggi banner tidak berubah. */
+  isLoading: boolean
+  /** Angka semua modul; null = belum dimuat, atau tidak ada menu approval sama sekali. */
+  counts: ModuleCounts | null
+}
+
+/**
+ * Banner navy sapaan di atas halaman Modules: "Hello, <nama>" dan jumlah dokumen yang menunggu.
+ * Di HP kecil seperti aplikasi Android: kotak tanggal di kiri, nama depan, dan angka sebagai pil.
+ * Di tablet dan PC lebih besar: avatar, tanggal lengkap, nama lengkap, dan kalimat sambutan.
+ */
+function GreetingBanner({ isPhoneScreen, isLoading, counts }: GreetingBannerProperties) {
   const { loggedInUser, isAdmin } = useAuthentication()
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const fullName = loggedInUser?.name ?? ''
+  const today = new Date()
+
+  if (isPhoneScreen) {
+    return (
+      <section className="page-hero is-phone module-hub-greeting">
+        <span className="module-hub-date">
+          <b>{today.getDate()}</b>
+          {today.toLocaleDateString('en-GB', { month: 'short' })}
+        </span>
+        <div>
+          <span className="module-hub-weekday">{today.toLocaleDateString('en-GB', { weekday: 'long' })}</span>
+          <h1>Hello, {fullName.split(' ')[0]}</h1>
+          <WaitingChips isLoading={isLoading} counts={counts} />
+        </div>
+      </section>
+    )
+  }
 
   return (
-    <section className="page-hero is-compact">
+    <section className="page-hero is-compact module-hub-greeting">
       <div className="greeting">
-        <span className="avatar">{getInitialsOfName(loggedInUser?.name ?? '') || '?'}</span>
+        <span className="avatar">{getInitialsOfName(fullName) || '?'}</span>
         <div>
-          <span className="hero-kicker">{today}</span>
-          <h1>Hello, {loggedInUser?.name}</h1>
+          <span className="hero-kicker">
+            {today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </span>
+          <h1>Hello, {fullName}</h1>
           <p>
             Welcome to Nirwana Digital Solution. Pick a module below to review what is waiting for you.
             {isAdmin && <span className="pill pill-glass">Admin</span>}
           </p>
+          <WaitingChips isLoading={isLoading} counts={counts} />
         </div>
       </div>
     </section>
   )
 }
 
-/** Satu kartu grup modul. Kartu membuka menu pertama di grup itu. */
-function ModuleCard({ group, counts }: { group: ModuleGroup; counts: ModuleCounts | null }) {
-  const { icon: GroupIcon } = group
-  const sectionCount = group.sections.length
-  const cardColors = { '--module-color': group.color, '--module-tint': group.tint } as CSSProperties
+/** Pil angka di banner sapaan: yang menunggu, yang terlambat, yang baru hari ini; atau "All caught up". */
+function WaitingChips({ isLoading, counts }: Omit<GreetingBannerProperties, 'isPhoneScreen'>) {
+  if (isLoading) {
+    return (
+      <div className="hero-chips">
+        <span className="hero-chip">
+          <b>–</b> waiting for you
+        </span>
+      </div>
+    )
+  }
+  if (!counts) return null
+
+  if (counts.waiting === 0) {
+    return (
+      <div className="hero-chips">
+        <span className="hero-chip is-done">All caught up</span>
+      </div>
+    )
+  }
 
   return (
-    <Link to={group.sections[0].path} className="module-card" style={cardColors}>
-      <img className="module-card-watermark" src={ndsMark} alt="" />
-      <span className="module-card-icon">
-        <GroupIcon size={22} />
+    <div className="hero-chips">
+      <span className="hero-chip">
+        <b>{counts.waiting}</b> waiting for you
       </span>
-
-      <span className="module-card-badges">
-        {counts && counts.late > 0 && <span className="module-card-late">{counts.late} late</span>}
-        {counts && counts.newToday > 0 && (
-          <span className="module-card-new">
-            <i />
-            {counts.newToday} new
-          </span>
-        )}
-      </span>
-
-      <b className="module-card-name">{group.name}</b>
-      <span className="module-card-sections">
-        {sectionCount} {sectionCount === 1 ? 'section' : 'sections'}
-      </span>
-      <span className="module-card-waiting">
-        <b>{counts ? counts.waiting : '–'}</b> waiting
-      </span>
-    </Link>
+      {counts.late > 0 && (
+        <span className="hero-chip is-alert">
+          <b>{counts.late}</b> late
+        </span>
+      )}
+      {counts.newToday > 0 && (
+        <span className="hero-chip">
+          <b>{counts.newToday}</b> new today
+        </span>
+      )}
+    </div>
   )
 }
