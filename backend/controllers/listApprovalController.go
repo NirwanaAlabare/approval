@@ -5,6 +5,7 @@ import (
 	"approval-app/backend/utils/token"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	_ "time/tzdata" // Asia/Jakarta must load even where the OS has no time zone database
@@ -46,7 +47,7 @@ type ListActionResult struct {
 
 // ListPaymentVoucherListsForApproval godoc
 // @Summary List Payment Voucher Lists waiting for approval.
-// @Description SignalBit Payment Voucher Lists with status Draft, oldest first. Needs the "Approval Payment Voucher List" menu in SignalBit useraccess for the NDS username.
+// @Description SignalBit Payment Voucher Lists with status Draft, oldest first. Needs the payment-voucher-list menu turned on in User Role.
 // @Tags Approval Payment Voucher List
 // @Security BearerToken
 // @Produce json
@@ -103,7 +104,7 @@ func CancelPaymentVoucherLists(c *gin.Context) {
 
 // ListPaymentListsForSecondApproval godoc
 // @Summary List Payment Lists waiting for second approval.
-// @Description SignalBit Payment Lists with status FIRST APPROVED, the one first approved longest ago first, with the account they are paid from. Needs the "Approval Payment List Second" menu in SignalBit useraccess for the NDS username.
+// @Description SignalBit Payment Lists with status FIRST APPROVED, the one first approved longest ago first, with the account they are paid from. Needs the payment-list-second menu turned on in User Role.
 // @Tags Approval Payment List Second
 // @Security BearerToken
 // @Produce json
@@ -160,7 +161,7 @@ func CancelPaymentListsInSecondApproval(c *gin.Context) {
 
 // GetApprovalOverview godoc
 // @Summary What is waiting for the signed-in user's approval.
-// @Description For the side menu counts. Any signed-in user may call it: per approval queue it answers has_access false instead of 403 when the user lacks that SignalBit menu, so pages do not log errors.
+// @Description For the side menu counts. Any signed-in user may call it: per approval queue it answers has_access false instead of 403 when the user does not have that menu, so pages do not log errors.
 // @Tags Approvals
 // @Security BearerToken
 // @Produce json
@@ -181,15 +182,16 @@ func GetApprovalOverview(c *gin.Context) {
 		return
 	}
 
+	menus, err := models.UserMenus(ndsDB, user.ID)
+	if err != nil {
+		log.Printf("reading the menus of %q failed: %v", user.Username, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check access rights"})
+		return
+	}
+
 	queues := gin.H{}
 	for _, kind := range models.ListApprovalKinds {
-		hasAccess, err := models.HasSignalBitMenuAccess(signalBitDB, user.Username, kind.AccessMenu)
-		if err != nil {
-			log.Printf("checking SignalBit access of %q to %q failed: %v", user.Username, kind.AccessMenu, err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check access rights"})
-			return
-		}
-		if !hasAccess {
+		if !slices.Contains(menus, kind.ID) {
 			queues[kind.ID] = gin.H{"has_access": false}
 			continue
 		}

@@ -13,16 +13,18 @@ interface SideMenuProperties {
   isOpen: boolean
   /** Ringkasan antrean approval: angka di samping menu, dan menu mana yang boleh dibuka. null = belum dimuat. */
   approvalOverview: ApprovalOverview | null
+  /** Menu yang dinyalakan untuk pengguna (User Role), untuk menu bukan antrean (Settings). null = belum dimuat. */
+  myMenus: string[] | null
   onClose: () => void
 }
 
 /**
  * Menu samping (dibuka lewat tombol ☰ di kiri atas, di semua ukuran layar): data pengguna, "All Modules",
  * grup modul yang bisa dibuka-tutup beserta jumlah dokumen yang menunggu, dan tombol keluar.
- * Menu antrean approval yang tidak boleh dibuka pengguna tidak ditampilkan.
+ * Menu yang tidak boleh dibuka pengguna (menurut role-nya) tidak ditampilkan.
  * Selalu ada di halaman supaya bisa bergeser masuk/keluar; saat tertutup tidak bisa difokus (inert).
  */
-export function SideMenu({ isOpen, approvalOverview, onClose }: SideMenuProperties) {
+export function SideMenu({ isOpen, approvalOverview, myMenus, onClose }: SideMenuProperties) {
   const { loggedInUser, logOut } = useAuthentication()
   const [expandedGroupIds, setExpandedGroupIds] = useState(() => MODULE_GROUPS.map((group) => group.id))
   const closeButtonElement = useRef<HTMLButtonElement>(null)
@@ -58,7 +60,9 @@ export function SideMenu({ isOpen, approvalOverview, onClose }: SideMenuProperti
 
   const visibleGroups = MODULE_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.filter((section) => sectionIsAccessible(section, approvalOverview)),
+    sections: group.sections.filter((section) =>
+      sectionIsAccessible(section, approvalOverview, myMenus),
+    ),
   })).filter((group) => group.sections.length > 0)
   const totalCount = visibleGroups.flatMap((group) => group.sections).reduce((sum, section) => sum + countFor(section), 0)
 

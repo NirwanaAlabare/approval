@@ -24,12 +24,11 @@ import (
 // ListApprovalKind describes one list approval. Table and column names come only from the
 // definitions below, never from a request, so they may be written into the SQL text.
 type ListApprovalKind struct {
-	// Used in the overview and by the frontend, e.g. "payment-voucher-list".
+	// Used in the overview and by the frontend, e.g. "payment-voucher-list". It is also the code
+	// of the menu (approval_menus.code) that gives access to this approval.
 	ID string
 	// In messages to the approver, e.g. "Payment List" / "Payment Lists".
 	Name, PluralName string
-	// SignalBit menu (useraccess, menurole) that allows this approval.
-	AccessMenu string
 
 	HeaderTable, DetailTable string
 	// Lists with WaitingStatus wait for this approval; approving sets ApprovedStatus.
@@ -54,7 +53,6 @@ var PaymentVoucherListApproval = ListApprovalKind{
 	ID:                  "payment-voucher-list",
 	Name:                "Payment Voucher List",
 	PluralName:          "Payment Voucher Lists",
-	AccessMenu:          "Approval Payment Voucher List",
 	HeaderTable:         "pv_payment_voucher_list_h",
 	DetailTable:         "pv_payment_voucher_list_det",
 	WaitingStatus:       "Draft",
@@ -69,7 +67,6 @@ var PaymentListSecondApproval = ListApprovalKind{
 	ID:                         "payment-list-second",
 	Name:                       "Payment List",
 	PluralName:                 "Payment Lists",
-	AccessMenu:                 "Approval Payment List Second",
 	HeaderTable:                "pv_payment_list_h",
 	DetailTable:                "pv_payment_list_det",
 	WaitingStatus:              "FIRST APPROVED",
@@ -541,18 +538,4 @@ func installmentParentKbon(tx *gorm.DB, noKbonDet string) (string, error) {
 		WHERE no_kbon_det = ?
 		LIMIT 1`, noKbonDet).Scan(&parent).Error
 	return parent.NoKbon, err
-}
-
-// HasSignalBitMenuAccess reports whether a SignalBit user has the given menu in useraccess,
-// the same check the PHP pages do with useraccess INNER JOIN menurole.
-func HasSignalBitMenuAccess(db *gorm.DB, username, menu string) (bool, error) {
-	var count int64
-	err := db.Raw(`
-		SELECT COUNT(*)
-		FROM useraccess
-		INNER JOIN menurole ON menurole.menu = useraccess.menu
-		WHERE useraccess.username = ? AND useraccess.menu = ?`,
-		username, menu,
-	).Scan(&count).Error
-	return count > 0, err
 }

@@ -20,6 +20,8 @@ export interface ApprovalQueueDefinition {
   title: string
   /** Tahap approval kalau ada lebih dari satu, misalnya "Second approval". Tampil di samping judul. */
   stageLabel?: string
+  /** Nama menu antrean ini di User Role, sama dengan approval_menus.name di NDS. Disebut di pesan "belum punya akses". */
+  menuName: string
   /** Kalimat di banner besar (tablet, PC). */
   heroDescription: string
   /** Nama dokumen, misalnya "Payment Voucher List". Bentuk jamaknya cukup ditambah "s". */
@@ -35,8 +37,6 @@ export interface ApprovalQueueDefinition {
   /** Penjelasan di kotak konfirmasi. */
   approveConfirmationText: string
   cancelConfirmationText: string
-  /** Menu SignalBit (useraccess) yang memberi akses ke antrean ini. */
-  signalBitMenu: string
   /** Parameter alamat untuk dokumen yang detailnya terbuka, misalnya ?pvl=PVL-PV/0926/00004. */
   openedDocumentParameter: string
 }
@@ -47,6 +47,7 @@ export const PAYMENT_VOUCHER_LIST_QUEUE: ApprovalQueueDefinition = {
   apiPath: '/approval/payment-voucher-lists',
   pagePath: '/approval/payment-voucher-list',
   title: 'Payment Voucher List',
+  menuName: 'Payment Voucher List',
   heroDescription:
     'Draft PVLs waiting for your approval. Open a card to review its payment vouchers, or tick several PVLs to approve them in one go.',
   documentName: 'Payment Voucher List',
@@ -54,7 +55,6 @@ export const PAYMENT_VOUCHER_LIST_QUEUE: ApprovalQueueDefinition = {
   waitingStatusLabel: 'Draft',
   approveConfirmationText: 'The status will change to APPROVED. An approved PVL can no longer be cancelled.',
   cancelConfirmationText: 'The status will change to Cancel, and its payment vouchers can be added to a new PVL.',
-  signalBitMenu: 'Approval Payment Voucher List',
   openedDocumentParameter: 'pvl',
 }
 
@@ -65,6 +65,7 @@ export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
   pagePath: '/approval/payment-list-second',
   title: 'Payment List',
   stageLabel: 'Second approval',
+  menuName: 'Payment List (Second Approval)',
   heroDescription:
     'Payment Lists that passed first approval and wait for your second approval. Open one to review its payment vouchers and the account they are paid from, or tick several to approve them in one go.',
   documentName: 'Payment List',
@@ -75,7 +76,6 @@ export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
   approveConfirmationText:
     "The status will change to SECOND APPROVED, and the payment vouchers will be paid from the Payment List's account. It can no longer be cancelled.",
   cancelConfirmationText: 'The status will change to Cancel, and its payment vouchers can be added to a new Payment List.',
-  signalBitMenu: 'Approval Payment List Second',
   openedDocumentParameter: 'pl',
 }
 

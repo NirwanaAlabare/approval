@@ -1,6 +1,13 @@
 import type { ComponentType } from 'react'
 
-import { ClipboardCheckIcon, FileStackIcon, WalletIcon } from '@/components/icons'
+import {
+  ClipboardCheckIcon,
+  FileStackIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  WalletIcon,
+} from '@/components/icons'
+import { MENU_USER_ROLE, type MenuLooks } from '@/features/access'
 import {
   countLateAndNew,
   PAYMENT_LIST_SECOND_QUEUE,
@@ -30,6 +37,11 @@ export interface ModuleSection {
    * dan menunya disembunyikan kalau pengguna tidak punya akses ke antrean itu.
    */
   approvalQueueId?: ApprovalQueueId
+  /**
+   * Menu bukan antrean (misalnya User Role): hanya tampil kalau menu ini dinyalakan untuk pengguna
+   * (lihat useMyMenus). Kotaknya tanpa angka.
+   */
+  menu?: string
 }
 
 /** Grup modul: kartu di halaman Modules, halaman berisi kotak-kotak menunya, dan grup di menu samping. */
@@ -44,6 +56,8 @@ export interface ModuleGroup {
   description: string
   /** Kata tambahan untuk pencarian modul, misalnya singkatan atau istilah bahasa Indonesia. */
   searchWords: string
+  /** Contoh di kolom pencarian halaman grup, misalnya "PVL". */
+  searchExample: string
   sections: ModuleSection[]
 }
 
@@ -101,6 +115,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     description: 'Approvals of the AP module. Pick a menu to review what is waiting for you.',
     searchWords:
       'finance accounting ap payment voucher list pvl pv payment list pl second approval kedua keuangan',
+    searchExample: 'PVL',
     sections: [
       approvalSection(PAYMENT_VOUCHER_LIST_QUEUE, {
         label: 'Payment Voucher List',
@@ -114,7 +129,46 @@ export const MODULE_GROUPS: ModuleGroup[] = [
       }),
     ],
   },
+  {
+    id: 'settings',
+    name: 'Settings',
+    icon: SettingsIcon,
+    color: '#4f5bd5',
+    tint: '#eceefc',
+    description: 'Decide which menus each user can open.',
+    searchWords: 'settings user role roles access permission menu admin hak akses pengguna pengaturan',
+    searchExample: 'role',
+    sections: [
+      {
+        label: 'User Role',
+        title: 'User Role',
+        description: 'Turn menus on or off for each user',
+        icon: ShieldCheckIcon,
+        path: '/settings/user-role',
+        searchWords: 'user role access permission menu hak akses pengguna',
+        menu: MENU_USER_ROLE,
+      },
+    ],
+  },
 ]
+
+/**
+ * Ikon dan warna setiap menu (kunci antrean atau section.menu) dan grup, sama dengan di halaman Modules.
+ * Dipakai halaman User Role supaya menunya mudah dikenali.
+ */
+export const MENU_LOOKS: MenuLooks = {
+  menus: Object.fromEntries(
+    MODULE_GROUPS.flatMap((group) =>
+      group.sections.map((section) => [
+        section.approvalQueueId ?? section.menu ?? section.path,
+        { icon: section.icon, color: group.color, tint: group.tint },
+      ]),
+    ),
+  ),
+  groups: Object.fromEntries(
+    MODULE_GROUPS.map((group) => [group.name, { icon: group.icon, color: group.color, tint: group.tint }]),
+  ),
+}
 
 /** Alamat halaman grup (kotak-kotak menunya), misalnya /modules/finance. */
 export function moduleGroupPath(group: ModuleGroup): string {
@@ -135,17 +189,35 @@ export function backPathForSection(sectionPath: string): string {
 }
 
 /**
- * Menu boleh tampil, kecuali kalau ringkasan approval sudah dimuat dan pengguna tidak punya akses
- * ke antrean di balik menu itu. Selama ringkasan belum dimuat (null), menu tetap tampil.
+ * Menu antrean boleh tampil, kecuali kalau ringkasan approval sudah dimuat dan pengguna tidak punya akses
+ * ke antrean itu; selama ringkasan belum dimuat (null), menu tetap tampil.
+ * Menu bukan antrean (section.menu) hanya tampil kalau menu pengguna sudah dimuat dan berisi menu itu.
  */
-export function sectionIsAccessible(section: ModuleSection, approvalOverview: ApprovalOverview | null): boolean {
+export function sectionIsAccessible(
+  section: ModuleSection,
+  approvalOverview: ApprovalOverview | null,
+  myMenus: string[] | null,
+): boolean {
+  if (section.menu) return myMenus?.includes(section.menu) ?? false
   if (!section.approvalQueueId || !approvalOverview) return true
   return approvalOverview[section.approvalQueueId]?.hasAccess !== false
 }
 
 /** Grup dengan hanya menu yang boleh dibuka pengguna. */
-export function withAccessibleSections(group: ModuleGroup, approvalOverview: ApprovalOverview | null): ModuleGroup {
-  return { ...group, sections: group.sections.filter((section) => sectionIsAccessible(section, approvalOverview)) }
+export function withAccessibleSections(
+  group: ModuleGroup,
+  approvalOverview: ApprovalOverview | null,
+  myMenus: string[] | null,
+): ModuleGroup {
+  return {
+    ...group,
+    sections: group.sections.filter((section) => sectionIsAccessible(section, approvalOverview, myMenus)),
+  }
+}
+
+/** true kalau di antara menu ini ada antrean approval (yang punya angka menunggu). */
+export function hasApprovalSections(sections: ModuleSection[]): boolean {
+  return sections.some((section) => section.approvalQueueId)
 }
 
 /** Ringkasan antrean di balik menu ini, atau null kalau bukan menu approval, belum dimuat, atau tanpa akses. */

@@ -48,14 +48,12 @@ func JwtAuthMiddleware_Admin() gin.HandlerFunc {
 	}
 }
 
-// RequireSignalBitMenuAccess allows only NDS users whose username has the given menu in
-// SignalBit's useraccess table: the same access rule the PHP pages use, so access is still
-// managed in SignalBit. Use it after JwtAuthMiddleware. It puts the NDS user in the context as
+// RequireMenuAccess allows only NDS users who have at least one of the menus (codes of approval_menus) turned on in User
+// Role (approval_user_menus, with the menus in approval_menus, in NDS). Use it after JwtAuthMiddleware. It puts the NDS user in the context as
 // "user" (models.User) and its username as "username".
-func RequireSignalBitMenuAccess(menu string) gin.HandlerFunc {
+func RequireMenuAccess(menus ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ndsDB := c.MustGet("db_nds").(*gorm.DB)
-		signalBitDB := c.MustGet("db_signalbit").(*gorm.DB)
 
 		userID, err := token.ExtractTokenID(c)
 		if err != nil {
@@ -69,15 +67,19 @@ func RequireSignalBitMenuAccess(menu string) gin.HandlerFunc {
 			return
 		}
 
-		hasAccess, err := models.HasSignalBitMenuAccess(signalBitDB, u.Username, menu)
+		hasAccess, err := models.HasAnyMenu(ndsDB, u.ID, menus...)
 		if err != nil {
-			log.Printf("checking SignalBit access of %q to %q failed: %v", u.Username, menu, err)
+			log.Printf("checking the access of %q to %v failed: %v", u.Username, menus, err)
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "Failed to check access rights"})
 			return
 		}
 		if !hasAccess {
+			menuName := menus[0]
+			if menu, found, err := models.FindAppMenu(ndsDB, menus[0]); err == nil && found {
+				menuName = menu.Name
+			}
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"error": "You do not have access to the " + menu + " menu",
+				"error": "You do not have access to the " + menuName + " menu",
 			})
 			return
 		}

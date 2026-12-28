@@ -12,8 +12,8 @@ import type { PaymentVoucherList } from '../types'
  *
  *   const { paymentVoucherLists, isLoading, reloadPaymentVoucherLists } = useListsWaitingForApproval(queue)
  *
- * `userHasNoAccess` bernilai true kalau backend menjawab 403: username NDS pengguna
- * belum diberi menu antrean ini (queue.signalBitMenu) di SignalBit.
+ * `userHasNoAccess` bernilai true kalau backend menjawab 403: menu antrean ini belum dinyalakan untuk pengguna
+ * (lihat halaman User Role).
  */
 export function useListsWaitingForApproval(queue: ApprovalQueueDefinition) {
   const [paymentVoucherLists, setPaymentVoucherLists] = useState<PaymentVoucherList[]>([])

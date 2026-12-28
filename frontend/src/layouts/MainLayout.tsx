@@ -3,7 +3,9 @@ import { Link, Outlet, useLocation } from 'react-router'
 
 import ndsLogo from '@/assets/nds-logo.png'
 import { MenuIcon } from '@/components/icons'
+import { useMyMenus } from '@/features/access'
 import { useApprovalOverview } from '@/features/approval'
+import { useAuthentication } from '@/features/auth'
 import { listenToBrowserBack } from '@/lib/pageTransition'
 
 import { ProfileMenu } from './ProfileMenu'
@@ -18,6 +20,8 @@ export function MainLayout() {
   const { pathname } = useLocation()
   // Dimuat ulang setiap pindah halaman, supaya angka di menu samping tidak ketinggalan.
   const approvalOverview = useApprovalOverview(pathname)
+  const { loggedInUser } = useAuthentication()
+  const myMenus = useMyMenus(loggedInUser?.id, pathname)
 
   const closeSideMenu = useCallback(() => setSideMenuIsOpen(false), [])
 
@@ -46,7 +50,12 @@ export function MainLayout() {
         <ProfileMenu />
       </header>
 
-      <SideMenu isOpen={sideMenuIsOpen} approvalOverview={approvalOverview} onClose={closeSideMenu} />
+      <SideMenu
+        isOpen={sideMenuIsOpen}
+        approvalOverview={approvalOverview}
+        myMenus={myMenus}
+        onClose={closeSideMenu}
+      />
 
       <main className="main-content">
         <Outlet />

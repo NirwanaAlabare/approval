@@ -37,8 +37,7 @@ function ApprovalQueueBoardContent({ queue }: { queue: ApprovalQueueDefinition }
             <ShieldIcon size={22} />
           </span>
           <b>You don't have access to this menu yet</b>
-          Approval rights are managed in SignalBit (menu {queue.signalBitMenu}). Ask a SignalBit admin to add your NDS
-          username to that menu.
+          Ask an admin to turn on the {queue.menuName} menu for you in User Role.
         </div>
       </section>
     )

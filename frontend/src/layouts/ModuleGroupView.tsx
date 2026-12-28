@@ -2,7 +2,9 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { BackLink } from '@/components/BackLink'
 import { AlertTriangleIcon, ClipboardCheckIcon, ClockIcon, DashboardIcon, ShieldIcon } from '@/components/icons'
+import { useMyMenus } from '@/features/access'
 import { useRefreshableApprovalOverview } from '@/features/approval'
+import { useAuthentication } from '@/features/auth'
 import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
 
 import { ModulePagePullToRefresh } from './ModulePagePullToRefresh'
@@ -10,6 +12,7 @@ import { ModuleSearchBox } from './ModuleSearchBox'
 import { ModuleTile } from './ModuleTile'
 import {
   countWaitingDocuments,
+  hasApprovalSections,
   sectionMatchesSearchText,
   withAccessibleSections,
   type ModuleCounts,
@@ -21,12 +24,17 @@ const PAGE_TITLE_ID = 'module-group-title'
 /**
  * Halaman satu grup modul (misalnya Finance): banner grup dengan angka gabungannya, pencarian menu, lalu satu
  * kotak per menu (PV List, Payment List, ...) berisi jumlah yang menunggu, yang terlambat, dan yang baru masuk
- * hari ini. Menu yang tidak boleh dibuka pengguna tidak ditampilkan.
+ * hari ini. Menu yang tidak boleh dibuka pengguna tidak ditampilkan. Grup tanpa antrean (Settings) tanpa angka.
  */
 export function ModuleGroupView({ group }: { group: ModuleGroup }) {
   const { approvalOverview, isRefreshing, refresh } = useRefreshableApprovalOverview()
+  const { loggedInUser } = useAuthentication()
+  const myMenus = useMyMenus(loggedInUser?.id)
   const [searchText, setSearchText] = useState('')
-  const { sections } = withAccessibleSections(group, approvalOverview)
+  const { sections } = withAccessibleSections(group, approvalOverview, myMenus)
+  const showsCounts = hasApprovalSections(group.sections)
+  // Menu bukan antrean baru diketahui setelah menu pengguna dimuat: jangan sempat tampil "belum punya akses".
+  const isWaitingForMenus = group.sections.some((section) => section.menu) && myMenus === null
   const visibleSections = sections.filter((section) => sectionMatchesSearchText(section, searchText))
   const groupCounts = countWaitingDocuments(sections, approvalOverview)
   const groupColors = { '--module-color': group.color, '--module-tint': group.tint } as CSSProperties
@@ -36,27 +44,32 @@ export function ModuleGroupView({ group }: { group: ModuleGroup }) {
       <ModulePagePullToRefresh hasLoadedOnce={approvalOverview !== null} isRefreshing={isRefreshing} onRefresh={refresh} />
       <BackLink to="/" />
 
-      <ModuleGroupHeading group={group} sectionCount={sections.length} counts={groupCounts} />
+      <ModuleGroupHeading
+        group={group}
+        sectionCount={sections.length}
+        counts={groupCounts}
+        showsCounts={showsCounts}
+      />
 
-      {sections.length === 0 ? (
+      {isWaitingForMenus ? null : sections.length === 0 ? (
         <div className="queue-empty">
           <span className="queue-empty-icon is-danger">
             <ShieldIcon size={22} />
           </span>
           <b>You don't have access to any {group.name} menu yet</b>
-          Ask a SignalBit admin to add your NDS username to the approval menus you need.
+          Ask an admin to turn on the {group.name} menus you need in User Role.
         </div>
       ) : (
         <>
           <ModuleSearchBox
             value={searchText}
             onChange={setSearchText}
-            placeholder={`Search ${group.name} menu, e.g. PVL`}
+            placeholder={`Search ${group.name} menu, e.g. ${group.searchExample}`}
             ariaLabel={`Search ${group.name} menu`}
           />
 
           <h2 className="module-subheader">
-            Approvals
+            {showsCounts ? 'Approvals' : 'Menus'}
             {visibleSections.length > 0 && (
               <span>{visibleSections.length === 1 ? '1 menu' : `${visibleSections.length} menus`}</span>
             )}
@@ -79,7 +92,7 @@ export function ModuleGroupView({ group }: { group: ModuleGroup }) {
                   title={section.title}
                   tag={section.tag}
                   subtitle={section.description}
-                  counts={countWaitingDocuments([section], approvalOverview)}
+                  counts={showsCounts ? countWaitingDocuments([section], approvalOverview) : undefined}
                   index={index}
                 />
               ))}
@@ -96,13 +109,15 @@ interface ModuleGroupHeadingProperties {
   sectionCount: number
   /** null = angka masih dimuat. */
   counts: ModuleCounts | null
+  /** false = grup tanpa antrean (Settings): banner tanpa angka. */
+  showsCounts: boolean
 }
 
 /**
  * Banner navy grup. Di HP kecil: ikon grup, nama, dan angka ringkas sebagai pil; di tablet dan PC
  * banner besar dengan keterangan grup dan tiga kotak angka.
  */
-function ModuleGroupHeading({ group, sectionCount, counts }: ModuleGroupHeadingProperties) {
+function ModuleGroupHeading({ group, sectionCount, counts, showsCounts }: ModuleGroupHeadingProperties) {
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
   const { icon: GroupIcon } = group
 
@@ -114,7 +129,7 @@ function ModuleGroupHeading({ group, sectionCount, counts }: ModuleGroupHeadingP
         </span>
         <div>
           <h1 id={PAGE_TITLE_ID}>{group.name}</h1>
-          {counts && (
+          {showsCounts && counts && (
             <div className="hero-chips">
               <span className="hero-chip">
                 <b>{counts.waiting}</b> waiting
@@ -137,7 +152,7 @@ function ModuleGroupHeading({ group, sectionCount, counts }: ModuleGroupHeadingP
   }
 
   return (
-    <section className="page-hero module-group-hero">
+    <section className={showsCounts ? 'page-hero module-group-hero' : 'page-hero is-compact module-group-hero'}>
       <div>
         <span className="hero-kicker">
           <DashboardIcon size={14} />
@@ -151,27 +166,29 @@ function ModuleGroupHeading({ group, sectionCount, counts }: ModuleGroupHeadingP
         </h1>
         <p>{group.description}</p>
       </div>
-      <div className="hero-stats">
-        <GroupStat
-          icon={<ClipboardCheckIcon size={15} />}
-          label="Awaiting approval"
-          value={counts ? counts.waiting : '–'}
-          note={`Across ${sectionCount === 1 ? '1 menu' : `${sectionCount} menus`}`}
-        />
-        <GroupStat
-          icon={<AlertTriangleIcon size={15} />}
-          label="Late"
-          value={counts ? counts.late : '–'}
-          note="Waiting too long"
-          isAlert={(counts?.late ?? 0) > 0}
-        />
-        <GroupStat
-          icon={<ClockIcon size={15} />}
-          label="New today"
-          value={counts ? counts.newToday : '–'}
-          note="Arrived today"
-        />
-      </div>
+      {showsCounts && (
+        <div className="hero-stats">
+          <GroupStat
+            icon={<ClipboardCheckIcon size={15} />}
+            label="Awaiting approval"
+            value={counts ? counts.waiting : '–'}
+            note={`Across ${sectionCount === 1 ? '1 menu' : `${sectionCount} menus`}`}
+          />
+          <GroupStat
+            icon={<AlertTriangleIcon size={15} />}
+            label="Late"
+            value={counts ? counts.late : '–'}
+            note="Waiting too long"
+            isAlert={(counts?.late ?? 0) > 0}
+          />
+          <GroupStat
+            icon={<ClockIcon size={15} />}
+            label="New today"
+            value={counts ? counts.newToday : '–'}
+            note="Arrived today"
+          />
+        </div>
+      )}
     </section>
   )
 }

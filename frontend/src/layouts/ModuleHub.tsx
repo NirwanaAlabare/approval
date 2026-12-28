@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useMyMenus } from '@/features/access'
 import { useRefreshableApprovalOverview } from '@/features/approval'
 import { useAuthentication } from '@/features/auth'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
@@ -11,6 +12,7 @@ import { ModuleTile } from './ModuleTile'
 import {
   MODULE_GROUPS,
   countWaitingDocuments,
+  hasApprovalSections,
   matchesSearchText,
   moduleGroupPath,
   withAccessibleSections,
@@ -27,11 +29,13 @@ import {
 export function ModuleHub() {
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
   const { approvalOverview, isRefreshing, refresh } = useRefreshableApprovalOverview()
+  const { loggedInUser } = useAuthentication()
+  const myMenus = useMyMenus(loggedInUser?.id)
   const [searchText, setSearchText] = useState('')
 
-  const accessibleGroups = MODULE_GROUPS.map((group) => withAccessibleSections(group, approvalOverview)).filter(
-    (group) => group.sections.length > 0,
-  )
+  const accessibleGroups = MODULE_GROUPS.map((group) =>
+    withAccessibleSections(group, approvalOverview, myMenus),
+  ).filter((group) => group.sections.length > 0)
   const visibleGroups = accessibleGroups.filter((group) =>
     matchesSearchText([group.name, group.searchWords, ...group.sections.map((section) => section.label)], searchText),
   )
@@ -62,10 +66,10 @@ export function ModuleHub() {
         )}
       </h2>
 
-      {accessibleGroups.length === 0 ? (
+      {accessibleGroups.length === 0 && myMenus === null ? null : accessibleGroups.length === 0 ? (
         <p className="module-empty">
           <b>No modules yet</b>
-          Ask an admin to give your NDS account access to an approval menu.
+          Ask an admin to turn on your menus in User Role.
         </p>
       ) : visibleGroups.length === 0 ? (
         <p className="module-empty">
@@ -85,7 +89,11 @@ export function ModuleHub() {
                 tint={group.tint}
                 title={group.name}
                 subtitle={sectionCount === 1 ? '1 menu' : `${sectionCount} menus`}
-                counts={countWaitingDocuments(group.sections, approvalOverview)}
+                counts={
+                  hasApprovalSections(group.sections)
+                    ? countWaitingDocuments(group.sections, approvalOverview)
+                    : undefined
+                }
                 index={index}
               />
             )

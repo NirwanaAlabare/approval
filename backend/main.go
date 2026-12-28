@@ -51,6 +51,10 @@ func main() {
 	if err := database.Migrate(dbs.Primary); err != nil {
 		log.Fatalf("Updating the approval database failed: %v", err)
 	}
+	// Create or update this app's approval_ tables in NDS (menu access).
+	if err := database.MigrateNDS(dbs.NDS); err != nil {
+		log.Fatalf("Updating the approval_ tables in NDS failed: %v", err)
+	}
 
 	// Router
 	r := routes.SetupRouter(dbs)

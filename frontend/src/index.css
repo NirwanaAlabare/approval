@@ -332,10 +332,6 @@ h2 {
   color: var(--color-text-muted);
 }
 
-.narrow-panel {
-  max-width: 520px;
-}
-
 /*
  * Tombol Back (link atau tombol): pil putih dengan lingkaran panah navy, seperti tombol kembali di aplikasi
  * Android.
@@ -850,7 +846,9 @@ h2 {
 
 .page-hero::before,
 .drawer-header::before,
-.pvl-detail-card::before {
+.pvl-detail-card::before,
+.account-aside::before,
+.user-menus-head::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -865,7 +863,9 @@ h2 {
 
 .page-hero::after,
 .drawer-header::after,
-.pvl-detail-card::after {
+.pvl-detail-card::after,
+.account-aside::after,
+.user-menus-head::after {
   content: '';
   position: absolute;
   top: -280px;
@@ -4437,6 +4437,219 @@ html:has(.pull-to-refresh) {
   }
 }
 
+/* ---------- Halaman akun (Change password, My signature) ---------- */
+
+/* PC: satu kartu di tengah layar, kiri panel navy (nama pengguna + menu akun), kanan isi halaman. */
+.account-page {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.account-card {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 26px;
+  box-shadow: 0 1px 2px rgba(31, 58, 82, 0.04), 0 28px 50px -36px rgba(31, 58, 82, 0.45);
+}
+
+.account-aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 28px 22px 28px 24px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #ffffff;
+  background: linear-gradient(160deg, #183048 0%, #28475f 55%, #2f6db0 125%);
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-identity > div {
+  min-width: 0;
+}
+
+.account-identity .avatar {
+  color: var(--color-navy);
+  background: #ffffff;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.65);
+}
+
+.account-identity b,
+.account-identity small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-identity b {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.account-identity small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #b9cde3;
+}
+
+.account-nav {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.account-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  color: #e4eef9;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.account-nav-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.account-nav-text {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-nav-text small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #9fb6cf;
+}
+
+@media (hover: hover) {
+  .account-nav-item:hover:not([aria-current='page']) {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Halaman yang sedang dibuka: baris putih, seperti item terpilih di menu Android. */
+.account-nav-item[aria-current='page'] {
+  color: var(--color-navy);
+  background: #ffffff;
+  box-shadow: 0 14px 26px -18px rgba(0, 0, 0, 0.7);
+}
+
+.account-nav-item[aria-current='page'] .account-nav-icon {
+  color: var(--color-navy);
+  background: #eef3f9;
+}
+
+.account-nav-item[aria-current='page'] small {
+  color: var(--color-text-muted);
+}
+
+.account-nav-item:focus-visible {
+  outline: none;
+  border-color: #9cc7f5;
+  box-shadow: 0 0 0 3px rgba(156, 199, 245, 0.35);
+}
+
+.account-main {
+  min-width: 0;
+  padding: 32px 36px 34px;
+}
+
+/* Tablet: panel navy jadi satu baris di atas isi halaman, menu akunnya berupa dua tombol pil. */
+@media (max-width: 900px) {
+  .account-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    padding: 18px 20px;
+  }
+
+  .account-aside .hero-kicker,
+  .account-nav-text small {
+    display: none;
+  }
+
+  .account-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: auto;
+  }
+
+  .account-nav-item {
+    gap: 9px;
+    padding: 5px 14px 5px 5px;
+    border-radius: 999px;
+  }
+
+  .account-nav-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+  }
+
+  .account-main {
+    padding: 26px 26px 28px;
+  }
+}
+
+/* HP: tanpa panel navy (menu akun ada di menu profil), kartu biasa seperti halaman lain. */
+@media (max-width: 600px) {
+  .account-aside {
+    display: none;
+  }
+
+  .account-card {
+    border-radius: 22px;
+    box-shadow: 0 1px 2px rgba(31, 58, 82, 0.04), 0 18px 40px -32px rgba(31, 58, 82, 0.35);
+  }
+
+  .account-main {
+    padding: 24px;
+  }
+}
+
 /* ---------- TTD digital (halaman My Signature) ---------- */
 
 .signature-section,
@@ -4573,13 +4786,897 @@ html:has(.pull-to-refresh) {
   }
 }
 
+/* ---------- Settings: User Role ---------- */
+
+/* Cari user dan pilih menu berdampingan (di HP bertumpuk). Pilihan menu memakai daftar bawaan perangkat, jadi tetap
+   ringkas walau menunya puluhan. */
+.access-filters {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.access-filters .search-box.module-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.menu-filter {
+  position: relative;
+  display: flex;
+  flex: 0 0 340px;
+  align-items: center;
+  min-width: 0;
+  height: 54px;
+  background: var(--color-surface);
+  border: 1px solid #e3e9f1;
+  border-radius: 999px;
+  box-shadow:
+    0 1px 2px rgba(16, 36, 58, 0.05),
+    0 12px 26px -20px rgba(16, 36, 58, 0.5);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.menu-filter:focus-within {
+  border-color: var(--color-blue);
+  box-shadow:
+    0 0 0 4px rgba(47, 127, 214, 0.14),
+    0 12px 26px -20px rgba(16, 36, 58, 0.5);
+}
+
+.menu-filter.is-chosen {
+  background: var(--menu-tint);
+  border-color: color-mix(in srgb, var(--menu-color) 40%, transparent);
+}
+
+.menu-filter-icon {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-navy);
+  background: #eef3fa;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.2s, background 0.2s;
+}
+
+.menu-filter.is-chosen .menu-filter-icon {
+  color: #ffffff;
+  background: var(--menu-color);
+}
+
+.menu-filter select {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 48px 0 58px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.menu-filter.is-chosen select {
+  font-weight: 700;
+  color: var(--menu-color);
+}
+
+.menu-filter select:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* Isi daftar pilihan tetap hitam walau saringannya berwarna. */
+.menu-filter option,
+.menu-filter optgroup {
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.menu-filter optgroup {
+  font-weight: 700;
+}
+
+.menu-filter-chevron {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  display: grid;
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.menu-filter-clear {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--menu-color);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--menu-color) 25%, transparent);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  animation: pop-in 0.15s ease;
+}
+
+.menu-filter-clear:hover {
+  color: #ffffff;
+  background: var(--menu-color);
+}
+
+/* Jumlah user di kiri, tombol "Add user" di kanan. */
+.access-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 16px;
+}
+
+.access-add-button {
+  height: 42px;
+  padding: 0 20px 0 16px;
+  font-size: 14px;
+}
+
+.access-alert {
+  align-items: center;
+  margin-top: 12px;
+}
+
+.access-alert .alert-dismiss {
+  margin-left: auto;
+}
+
+.alert-retry {
+  margin-left: auto;
+  padding: 4px 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border: 1px solid rgba(217, 45, 32, 0.25);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.alert-warning {
+  color: #8a5300;
+  background: #fff3dc;
+}
+
+.access-count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kartu user: avatar, nama, lingkaran menu yang menyala, lalu menu-menunya. */
+.user-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.2s;
+}
+
+.user-card-grid > li {
+  min-width: 0;
+}
+
+.user-card-grid.is-refreshing {
+  opacity: 0.55;
+}
+
+.user-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 16px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(16, 36, 58, 0.04);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+@media (hover: hover) {
+  .user-card:hover {
+    border-color: var(--color-blue-soft);
+    box-shadow: 0 18px 32px -26px rgba(16, 36, 58, 0.6);
+    transform: translateY(-2px);
+  }
+
+  .user-card:hover .user-card-manage {
+    color: var(--color-blue);
+  }
+}
+
+.user-card:active {
+  transform: scale(0.99);
+}
+
+.user-card:focus-visible {
+  outline: none;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue) 25%, transparent);
+}
+
+li.user-card.is-skeleton,
+li.user-picker-item.is-skeleton {
+  background: linear-gradient(90deg, #e9eef5 25%, #f6f8fb 50%, #e9eef5 75%);
+  background-size: 200% 100%;
+  border-color: transparent;
+  animation: shimmer 1.4s linear infinite;
+}
+
+li.user-card.is-skeleton {
+  height: 150px;
+}
+
+.user-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.user-card-head .avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.access-user-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.access-user-name b,
+.access-user-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.access-user-name b {
+  font-size: 15px;
+  color: var(--color-text-strong);
+}
+
+.access-user-name small {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+/* Lingkaran "2/3": bagian navy = menu yang menyala dari semua menu. */
+.menu-ring {
+  --share: 0;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  isolation: isolate;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: conic-gradient(var(--color-navy) calc(var(--share) * 1turn), #e3e9f1 0);
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-ring::before {
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  content: '';
+  background: var(--color-surface);
+  border-radius: 50%;
+}
+
+.menu-ring b {
+  font-size: 14px;
+  color: var(--color-text-strong);
+}
+
+.user-card-menus {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed #e3e9f1;
+}
+
+.menu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--menu-color, var(--color-navy));
+  background: var(--menu-tint, #eef3f9);
+  border-radius: 9px;
+}
+
+.menu-chip svg {
+  flex: none;
+}
+
+.menu-chip.is-more {
+  color: #ffffff;
+  background: var(--color-navy);
+}
+
+.user-card-manage {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9fb0c3;
+  transition: color 0.15s;
+}
+
+.access-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+.access-pager .icon-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Kotak dialog lebar dengan kepala navy, isi yang bisa digulir, dan tombol yang selalu terlihat di bawah. */
+.dialog.is-wide {
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.dialog.user-menus-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  padding: 0;
+  overflow: hidden;
+}
+
+.user-menus-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 20px 22px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #ffffff;
+  background: linear-gradient(130deg, #183048 0%, #28475f 46%, #2f6db0 100%);
+}
+
+.user-menus-head .avatar {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
+}
+
+.user-menus-head-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+}
+
+.user-menus-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialog .user-menus-head h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.user-menus-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.user-menus-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.user-menus-close:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.dialog-user-change {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* "2 of 3 menus on" dan garis kemajuan di bawah nama user. */
+.user-menus-progress {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.user-menus-progress b {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.user-menus-progress-bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.user-menus-progress-bar span {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 100%;
+  background: linear-gradient(90deg, #7fd3a0, #5fb4e8);
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.user-menus-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 22px 8px;
+  overflow-y: auto;
+}
+
+.dialog-actions.user-menus-foot {
+  flex: none;
+  margin: 0;
+  padding: 14px 22px 18px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.dialog-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+.dialog-field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-field-background);
+  border: 1.5px solid #d7e4f5;
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.dialog-field input::placeholder {
+  font-weight: 400;
+  color: #9fb0c3;
+}
+
+.dialog-field input:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 4px rgba(47, 127, 214, 0.15);
+}
+
+/* Pilih user di "Add user": hasil cari, satu baris per user. */
+.user-picker-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.2s;
+}
+
+.user-picker-list.is-refreshing {
+  opacity: 0.55;
+}
+
+.user-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1.5px solid #e3e9f1;
+  border-radius: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.user-picker-item .access-user-name b {
+  font-size: 14.5px;
+}
+
+.user-picker-item > svg {
+  flex: none;
+  color: #9fb0c3;
+}
+
+@media (hover: hover) {
+  .user-picker-item:hover {
+    background: #f3f7fd;
+    border-color: #b9d2f3;
+  }
+}
+
+.user-picker-item:focus-visible {
+  outline: none;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(47, 127, 214, 0.15);
+}
+
+.user-picker-tag {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-navy);
+  background: #eef3f9;
+  border-radius: 999px;
+}
+
+.dialog .user-picker-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Saklar menu per grup. */
+.menu-switch-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.menu-switch-toolbar span {
+  flex: 1;
+}
+
+.menu-switch-toolbar button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-navy);
+  background: #eef3f9;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.menu-switch-toolbar button:hover:not(:disabled) {
+  background: #e2eaf4;
+}
+
+.menu-switch-search {
+  margin-top: 12px;
+}
+
+.menu-switch-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.menu-switch-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Ikon grup, nama grup berwarna, garis tipis, lalu "1 of 2 on". */
+.menu-switch-group legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--menu-color);
+}
+
+.menu-switch-group legend::after {
+  order: 1;
+  flex: 1;
+  height: 1px;
+  content: '';
+  background: #e3e9f1;
+}
+
+.menu-switch-group legend small {
+  order: 2;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.menu-switch-group-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--menu-color);
+  background: var(--menu-tint);
+  border-radius: 7px;
+}
+
+/* Satu menu: garis warna grup di kiri, ikon, nama, dan saklar. */
+.switch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 12px;
+  background: var(--color-surface);
+  border: 1.5px solid #e3e9f1;
+  border-left: 4px solid color-mix(in srgb, var(--menu-color) 35%, #e3e9f1);
+  border-radius: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.switch-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-row.is-on {
+  background: color-mix(in srgb, var(--menu-tint) 60%, #ffffff);
+  border-color: color-mix(in srgb, var(--menu-color) 30%, #ffffff);
+  border-left-color: var(--menu-color);
+}
+
+.switch-row:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--menu-color) 20%, transparent);
+}
+
+.switch-row:has(input:disabled) {
+  cursor: progress;
+}
+
+.switch-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--menu-color);
+  background: var(--menu-tint);
+  border-radius: 11px;
+}
+
+.switch-row.is-on .switch-row-icon {
+  color: #ffffff;
+  background: var(--menu-color);
+}
+
+.switch-row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.switch-row-text small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* Saklar seperti di Android: jalur abu-abu, menyala dengan warna grup dan bulatan putih di kanan. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  background: #c9d5e3;
+  border-radius: 999px;
+  transition: background-color 0.2s;
+}
+
+.switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  content: '';
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(16, 36, 58, 0.35);
+  transition: transform 0.2s;
+}
+
+.switch-row.is-on .switch {
+  background: var(--menu-color, var(--color-navy));
+}
+
+.switch-row.is-on .switch::after {
+  transform: translateX(18px);
+}
+
+@media (max-width: 600px) {
+  .access-filters {
+    flex-direction: column;
+  }
+
+  .menu-filter {
+    flex: none;
+  }
+
+  .access-add-button {
+    height: 40px;
+    padding: 0 16px 0 12px;
+  }
+
+  .access-toolbar {
+    margin-top: 12px;
+  }
+
+  .user-card {
+    padding: 14px 14px 10px;
+  }
+
+  .dialog-backdrop:has(.dialog.is-wide) {
+    padding: 14px;
+  }
+
+  .user-menus-head {
+    padding: 18px 18px 16px;
+  }
+
+  .user-menus-body {
+    padding: 16px 18px 8px;
+  }
+
+  .dialog-actions.user-menus-foot {
+    padding: 12px 18px 16px;
+  }
+
+  .menu-switch-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .menu-switch-toolbar span {
+    flex-basis: 100%;
+  }
+}
+
 /* Di perangkat sentuh isian minimal 16px: kalau lebih kecil, iPhone memperbesar layar sendiri
    setiap kali isian disentuh. */
 @media (pointer: coarse) {
   .input-box input,
   .search-box input,
   .page-size-picker select,
-  .dialog-reason textarea {
+  .menu-filter select,
+  .dialog-reason textarea,
+  .dialog-field input {
     font-size: 16px;
   }
 }

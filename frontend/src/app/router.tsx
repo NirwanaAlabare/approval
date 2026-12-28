@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 
 import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
+import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
 import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherListPage'
@@ -11,6 +12,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
 import { SignaturePage } from '@/pages/SignaturePage'
+import { UserRolePage } from '@/pages/UserRolePage'
 
 /**
  * Daftar semua halaman aplikasi.
@@ -33,8 +35,15 @@ export const router = createBrowserRouter([
           { path: '/modules/:groupId', element: <ModuleGroupPage /> },
           { path: PAYMENT_VOUCHER_LIST_QUEUE.pagePath, element: <ApprovalPaymentVoucherListPage /> },
           { path: PAYMENT_LIST_SECOND_QUEUE.pagePath, element: <ApprovalPaymentListSecondPage /> },
-          { path: '/change-password', element: <ChangePasswordPage /> },
-          { path: '/signature', element: <SignaturePage /> },
+          { path: '/settings/user-role', element: <UserRolePage /> },
+          {
+            // Halaman akun: satu kartu dengan menu Change password / My signature
+            element: <AccountLayout />,
+            children: [
+              { path: '/change-password', element: <ChangePasswordPage /> },
+              { path: '/signature', element: <SignaturePage /> },
+            ],
+          },
         ],
       },
     ],

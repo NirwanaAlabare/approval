@@ -17,8 +17,8 @@ interface ModuleTileProperties {
   tag?: string
   /** Baris kecil di bawah judul: jumlah menu (kartu grup) atau keterangan menu (kotak menu). */
   subtitle: string
-  /** null = angka masih dimuat (kerangka abu-abu berkilau). */
-  counts: ModuleCounts | null
+  /** null = angka masih dimuat (kerangka abu-abu berkilau); tidak diisi = menu tanpa angka (misalnya Settings). */
+  counts?: ModuleCounts | null
   /** Urutan kotak di grid, untuk animasi muncul bergantian. */
   index: number
 }
@@ -27,12 +27,14 @@ interface ModuleTileProperties {
  * Satu kotak modul seperti aplikasi Android: ikon, label terlambat/baru di pojok, nama, bar porsi yang terlambat,
  * jumlah yang menunggu, dan panah buka. Saat disentuh muncul riak (ripple) dari titik sentuhan, lalu halaman
  * tujuan masuk dari kanan.
- * Selama angka dimuat bagian bawahnya berupa kerangka berkilau; kalau tidak ada yang menunggu tertulis "All done".
+ * Selama angka dimuat bagian bawahnya berupa kerangka berkilau; kalau tidak ada yang menunggu tertulis "All done";
+ * menu tanpa angka (misalnya Settings) bertuliskan "Open".
  * Dipakai kartu grup di halaman Modules dan kotak menu di halaman grup.
  */
 export function ModuleTile({ to, icon: Icon, color, tint, title, tag, subtitle, counts, index }: ModuleTileProperties) {
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null)
   const tileStyle = { '--module-color': color, '--module-tint': tint, '--tile-index': index } as CSSProperties
+  const hasCounts = counts !== undefined
   const isLoading = counts === null
   const isDone = counts?.waiting === 0
   const tileClassName = ['module-card', isLoading && 'is-loading', isDone && 'is-done'].filter(Boolean).join(' ')
@@ -78,7 +80,9 @@ export function ModuleTile({ to, icon: Icon, color, tint, title, tag, subtitle, 
           </span>
         )}
         <span className="module-card-waiting">
-          {isLoading ? (
+          {!hasCounts ? (
+            'Open'
+          ) : isLoading ? (
             <>
               <span className="module-card-skeleton is-number" aria-hidden="true" />
               <span className="module-card-skeleton is-word" aria-hidden="true" />
