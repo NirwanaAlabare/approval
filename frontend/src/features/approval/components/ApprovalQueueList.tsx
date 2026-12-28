@@ -1,7 +1,8 @@
-import { use, useState, type ReactNode } from 'react'
+import { use, useRef, useState, type ReactNode } from 'react'
 
 import { BackLink } from '@/components/BackLink'
 import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
+import { keepSearchResultsInView } from '@/lib/stickySearchBar'
 
 import { QueueBackPathContext, useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
@@ -80,6 +81,7 @@ export function ApprovalQueueList({
   listFooter,
 }: ApprovalQueueListProperties) {
   const queue = useApprovalQueueDefinition()
+  const searchBar = useRef<HTMLDivElement>(null)
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -98,25 +100,31 @@ export function ApprovalQueueList({
       <QueueBackLink />
       {heading}
 
-      <label className="search-box queue-search">
-        <SearchIcon size={18} />
-        <input
-          type="search"
-          placeholder={`Search ${queue.shortName} or creator`}
-          aria-label={`Search ${queue.shortName} number, description or creator`}
-          value={searchText}
-          onChange={(event) => onChangeSearchText(event.target.value)}
-        />
-        <button
-          type="button"
-          className="queue-sort-button"
-          onClick={onToggleSortOrder}
-          aria-label={`Sort: ${sortLabel.toLowerCase()}. Click to change.`}
-          title="Sort"
-        >
-          <SortIcon size={16} />
-        </button>
-      </label>
+      {/* Kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas untuk mencari. */}
+      <div ref={searchBar} className="queue-search-bar">
+        <label className="search-box queue-search">
+          <SearchIcon size={18} />
+          <input
+            type="search"
+            placeholder={`Search ${queue.shortName} or creator`}
+            aria-label={`Search ${queue.shortName} number, description or creator`}
+            value={searchText}
+            onChange={(event) => {
+              onChangeSearchText(event.target.value)
+              keepSearchResultsInView(searchBar.current)
+            }}
+          />
+          <button
+            type="button"
+            className="queue-sort-button"
+            onClick={onToggleSortOrder}
+            aria-label={`Sort: ${sortLabel.toLowerCase()}. Click to change.`}
+            title="Sort"
+          >
+            <SortIcon size={16} />
+          </button>
+        </label>
+      </div>
 
       {isSelecting ? (
         <div className="selection-strip" role="region" aria-label="Selection">

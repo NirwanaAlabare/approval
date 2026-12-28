@@ -2730,9 +2730,26 @@ kbd {
 
 /* ---------- Antrean PVL: pencarian, jumlah, pilihan, kartu ---------- */
 
+/* Kotak cari antrean menempel di bawah navbar saat digulung. Latarnya setengah tembus dan buram supaya kartu
+   yang lewat di belakangnya tidak mengganggu, selebar halaman (menutup padding kiri-kanan). */
+.queue-search-bar {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 20;
+  margin: -6px calc(-1 * var(--page-padding-x)) 0;
+  padding: 8px var(--page-padding-x);
+  background: color-mix(in srgb, var(--color-page-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.queue-search-bar .search-box {
+  max-width: none;
+}
+
 .search-box.queue-search {
   height: 44px;
-  margin-top: 2px;
+  margin-top: 0;
   padding: 0 6px 0 14px;
   gap: 8px;
   background: var(--color-surface);
