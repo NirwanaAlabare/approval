@@ -323,3 +323,84 @@ export function FilterIcon(properties: IconProperties) {
     </IconFrame>
   )
 }
+
+export function TagIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+      <path d="M7.5 7.5h.01" />
+    </IconFrame>
+  )
+}
+
+export function CalculatorIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="5" y="2.5" width="14" height="19" rx="2" />
+      <path d="M8.5 6.5h7v3h-7z" />
+      <path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01" />
+    </IconFrame>
+  )
+}
+
+export function LayersIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="m12 3 9 5-9 5-9-5 9-5z" />
+      <path d="m3 13 9 5 9-5" />
+    </IconFrame>
+  )
+}
+
+/** Panah melengkung ke kiri: Return to Staff (dikembalikan ke staf). */
+export function UndoIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </IconFrame>
+  )
+}
+
+export function ImageIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+    </IconFrame>
+  )
+}
+
+/** Grup Purchasing. */
+export function ShoppingCartIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6.2" />
+    </IconFrame>
+  )
+}
+
+/** Uang kertas (FTR CBD, bayar sebelum barang dikirim). */
+export function BanknoteIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 12h.01M18 12h.01" />
+    </IconFrame>
+  )
+}
+
+/** Persen (FTR DP, uang muka). */
+export function PercentIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M19 5 5 19" />
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+    </IconFrame>
+  )
+}

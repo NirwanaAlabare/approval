@@ -20,6 +20,7 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 		c.Set("db", dbs.Primary)             // Keeps existing controllers working
 		c.Set("db_nds", dbs.NDS)             // Auth (users, roles) lives here
 		c.Set("db_signalbit", dbs.SignalBit) // SignalBit data
+		c.Set("db_marketing", dbs.Marketing) // NDS Marketing data (costings, bom, process_logs)
 		c.Next()
 	})
 
@@ -51,6 +52,39 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	paymentListSecondApproval.GET("/details", controllers.GetPaymentVouchersOfPaymentList)
 	paymentListSecondApproval.POST("/approve", controllers.SecondApprovePaymentLists)
 	paymentListSecondApproval.POST("/cancel", controllers.CancelPaymentListsInSecondApproval)
+
+	// Approval Costing and Approval BOM of the NDS Approval Center (database nds). Access: these menus turned on in
+	// User Role.
+	costingApproval := auth.Group("/approval/costings")
+	costingApproval.Use(middlewares.RequireMenuAccess(models.CostingApproval.MenuCode))
+	costingApproval.GET("", controllers.ListCostingsForApproval)
+	costingApproval.POST("/decide", controllers.DecideCostings)
+	costingApproval.GET("/:id/timeline", controllers.GetCostingTimeline)
+	costingApproval.GET("/:id/detail", controllers.GetCostingDetail)
+	costingApproval.GET("/:id/images/:index", controllers.GetCostingImage)
+
+	bomApproval := auth.Group("/approval/boms")
+	bomApproval.Use(middlewares.RequireMenuAccess(models.BomApproval.MenuCode))
+	bomApproval.GET("", controllers.ListBomsForApproval)
+	bomApproval.POST("/decide", controllers.DecideBoms)
+	bomApproval.GET("/:id/timeline", controllers.GetBomTimeline)
+	bomApproval.GET("/:id/detail", controllers.GetBomDetail)
+	bomApproval.GET("/:id/images/:index", controllers.GetBomImage)
+
+	// Approval FTR CBD and FTR DP of the AP module (data in SignalBit). Access: these menus turned on in User Role.
+	ftrCbdApproval := auth.Group("/approval/ftr-cbds")
+	ftrCbdApproval.Use(middlewares.RequireMenuAccess(models.FtrCbdApproval.MenuCode))
+	ftrCbdApproval.GET("", controllers.ListFtrCbdsForApproval)
+	ftrCbdApproval.GET("/detail", controllers.GetFtrCbdDetail)
+	ftrCbdApproval.POST("/approve", controllers.ApproveFtrCbds)
+	ftrCbdApproval.POST("/cancel", controllers.CancelFtrCbds)
+
+	ftrDpApproval := auth.Group("/approval/ftr-dps")
+	ftrDpApproval.Use(middlewares.RequireMenuAccess(models.FtrDpApproval.MenuCode))
+	ftrDpApproval.GET("", controllers.ListFtrDpsForApproval)
+	ftrDpApproval.GET("/detail", controllers.GetFtrDpDetail)
+	ftrDpApproval.POST("/approve", controllers.ApproveFtrDps)
+	ftrDpApproval.POST("/cancel", controllers.CancelFtrDps)
 
 	// Side menu counts: open to every signed-in user, answers has_access false per approval
 	// instead of 403 for users without that menu.

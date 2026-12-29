@@ -154,6 +154,852 @@ const docTemplate = `{
                 }
             }
         },
+        "/approval/boms": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "One row per worksheet, newest first, with the number of BOMs per status. Same filters as the Costing list (the date is the BOM date). Needs the bom-approval menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "BOMs of the NDS Approval Center.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "awaiting",
+                        "description": "Status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search text",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "number,worksheet",
+                        "description": "Columns to search, comma separated",
+                        "name": "search_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "From date",
+                        "name": "date_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-31",
+                        "description": "To date",
+                        "name": "date_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "Rows per page, max 1000",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "One row per document instead of one per Sales Order",
+                        "name": "per_document",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "newest",
+                        "description": "newest (default) or oldest",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/boms/decide": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "As the NDS Approval Center does it, in one transaction: only Awaiting Approval BOMs are processed; a BOM is approved only when its Costing is Approved and every material has an item and cons; a BOM whose materials are ordered (PO) cannot be cancelled. Written to bom and the NDS timeline (process_logs), and to the approval history. Answers a result per BOM.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Approve, Return to Staff or Cancel BOMs.",
+                "parameters": [
+                    {
+                        "description": "BOM ids, action, note (required for return and cancel) and seen_at of the list",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.MarketingDecideInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/boms/{id}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header, lock state, the \"BOM needs an update\" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Detail of a BOM, as the NDS BOM detail page shows it.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/boms/{id}/images/{index}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The file of the active image at this index (from 0, oldest first) of the Costing of the BOM's Sales Order, read from NDS_PUBLIC_DIR/uploads/costing.",
+                "produces": [
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Image of the Costing of a BOM.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image index, from 0",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/boms/{id}/timeline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The NDS timeline (process_logs) of the Costing the BOM belongs to, as the NDS Approval Center shows it for a BOM row.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Timeline of the Costing of a BOM.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "One row per active Sales Order, newest first, with the number of Costings per status. Filters: status (awaiting, return, cancel, approved, unlocked; empty = all), keyword with search_by (number, worksheet, buyer, brand, style; comma separated, empty = all), date_from and date_to (both or none, YYYY-MM-DD, Costing date). Needs the costing-approval menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Costings of the NDS Approval Center.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "awaiting",
+                        "description": "Status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search text",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "number,buyer",
+                        "description": "Columns to search, comma separated",
+                        "name": "search_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "From date",
+                        "name": "date_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-31",
+                        "description": "To date",
+                        "name": "date_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "Rows per page, max 1000",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "One row per document instead of one per Sales Order",
+                        "name": "per_document",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "newest",
+                        "description": "newest (default) or oldest",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costings/decide": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "As the NDS Approval Center does it, in one transaction: only Awaiting Approval Costings are processed; a Costing with an active Sales Order cannot be cancelled. Written to costings and the NDS timeline (process_logs), and to the approval history. Answers a result per Costing.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Approve, Return to Staff or Cancel Costings.",
+                "parameters": [
+                    {
+                        "description": "Costing ids, action, note (required for return and cancel) and seen_at of the list",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.MarketingDecideInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costings/{id}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header (buyer, product, price \u0026 currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G\u0026A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows \"-\". Needs the costing-approval menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Detail of a Costing, as the NDS Costing detail page shows it.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costings/{id}/images/{index}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The file of the active Costing image at this index (from 0, oldest first), read from NDS_PUBLIC_DIR/uploads/costing.",
+                "produces": [
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Image of a Costing.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image index, from 0",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costings/{id}/timeline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The NDS timeline (process_logs) of the Costing, its BOMs and SOs, oldest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Timeline of a Costing.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-cbds": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "SignalBit FTR CBDs with draft rows, the one created longest ago first, with their PO numbers and totals per currency (draft rows only, like approve_ftrcbd.php). Needs the ftr-cbd-approval menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR CBD"
+                ],
+                "summary": "List FTR CBDs waiting for approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-cbds/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each FTR CBD on its own (one transaction each) and returns a result per FTR: its draft rows become Approved with confirm_user and confirm_date, and the activity is written to tbl_log_ftr (proses_approve_ftrcbd.php). Each approved FTR is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR CBD"
+                ],
+                "summary": "Approve FTR CBDs.",
+                "parameters": [
+                    {
+                        "description": "FTR CBD numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FtrActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-cbds/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each FTR CBD on its own (one transaction each) and returns a result per FTR: its draft rows become Cancel with cancel_user and cancel_date, and the activity is written to tbl_log_ftr. Each cancelled FTR is added to the approval history with the optional reason.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR CBD"
+                ],
+                "summary": "Cancel FTR CBDs.",
+                "parameters": [
+                    {
+                        "description": "FTR CBD numbers to cancel (max 200) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FtrCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-cbds/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header and the rows per PO (subtotal, tax, total), like get_detail_ftrcbd.php. number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR CBD"
+                ],
+                "summary": "One FTR CBD with its PO lines.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "FTR/C/NAG/1026/00687",
+                        "description": "FTR CBD number",
+                        "name": "number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-dps": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "SignalBit FTR DPs with draft rows, the one created longest ago first, with their PO numbers, PO totals and down payments per currency (draft rows only, like approve_ftrdp.php). Needs the ftr-dp-approval menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR DP"
+                ],
+                "summary": "List FTR DPs waiting for approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-dps/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each FTR DP on its own (one transaction each) and returns a result per FTR: its draft rows become Approved with confirm_user and confirm_date, and the activity is written to tbl_log_ftr (proses_approve_ftrdp.php). Each approved FTR is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR DP"
+                ],
+                "summary": "Approve FTR DPs.",
+                "parameters": [
+                    {
+                        "description": "FTR DP numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FtrActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-dps/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each FTR DP on its own (one transaction each) and returns a result per FTR: its draft rows become Cancel with cancel_user and cancel_date, and the activity is written to tbl_log_ftr. Each cancelled FTR is added to the approval history with the optional reason.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR DP"
+                ],
+                "summary": "Cancel FTR DPs.",
+                "parameters": [
+                    {
+                        "description": "FTR DP numbers to cancel (max 200) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FtrCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/ftr-dps/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header and the rows per PO (PO total, DP percent, DP amount, balance), like the DP list page (ajaxm_ftrdp.php). number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval FTR DP"
+                ],
+                "summary": "One FTR DP with its PO lines.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "FTR/D/NAG/1026/00027",
+                        "description": "FTR DP number",
+                        "name": "number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/approval/overview": {
             "get": {
                 "security": [
@@ -653,6 +1499,50 @@ const docTemplate = `{
                 }
             }
         },
+        "controllers.FtrActionInput": {
+            "type": "object",
+            "required": [
+                "numbers"
+            ],
+            "properties": {
+                "numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "FTR/C/NAG/1026/00687"
+                    ]
+                }
+            }
+        },
+        "controllers.FtrCancelInput": {
+            "type": "object",
+            "required": [
+                "numbers"
+            ],
+            "properties": {
+                "numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "FTR/C/NAG/1026/00687"
+                    ]
+                },
+                "reason": {
+                    "description": "Optional, saved in the approval history with every FTR cancelled in this request (SignalBit has no column\nfor it).",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Wrong PO, will be made again"
+                }
+            }
+        },
         "controllers.ListActionInput": {
             "type": "object",
             "required": [
@@ -714,6 +1604,47 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.MarketingDecideInput": {
+            "type": "object",
+            "required": [
+                "action",
+                "ids"
+            ],
+            "properties": {
+                "action": {
+                    "description": "approve, return (Return to Staff) or cancel.",
+                    "type": "string",
+                    "enum": [
+                        "approve",
+                        "return",
+                        "cancel"
+                    ],
+                    "example": "approve"
+                },
+                "ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        12
+                    ]
+                },
+                "note": {
+                    "description": "Required for return and cancel; written to the NDS timeline (process_logs) and the approval history.",
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Price is not final yet"
+                },
+                "seen_at": {
+                    "description": "seen_at of the list the approver decided from: a document changed after it is skipped.",
+                    "type": "string",
+                    "example": "2026-12-28 14:05:00"
                 }
             }
         },

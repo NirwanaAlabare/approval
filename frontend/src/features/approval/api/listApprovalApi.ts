@@ -1,6 +1,6 @@
 import { backendApi } from '@/lib/backendApi'
 
-import { APPROVAL_QUEUES, type ApprovalQueueDefinition } from '../approvalQueues'
+import { APPROVAL_OVERVIEW_IDS, type ApprovalQueueDefinition } from '../approvalQueues'
 import type {
   ApprovalAction,
   ApprovalActionResponseFromBackend,
@@ -50,10 +50,10 @@ export async function fetchApprovalOverview(): Promise<ApprovalOverview> {
   const queuesFromBackend = response.data.data.queues
   const overview: ApprovalOverview = {}
 
-  for (const queue of APPROVAL_QUEUES) {
-    const queueFromBackend = queuesFromBackend[queue.id]
+  for (const id of APPROVAL_OVERVIEW_IDS) {
+    const queueFromBackend = queuesFromBackend[id]
     if (!queueFromBackend) continue
-    overview[queue.id] = {
+    overview[id] = {
       hasAccess: queueFromBackend.has_access,
       waitingCount: queueFromBackend.summary?.waiting_count ?? 0,
       paymentVoucherCount: queueFromBackend.summary?.payment_voucher_count ?? 0,

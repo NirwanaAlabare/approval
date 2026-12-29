@@ -284,6 +284,7 @@ export function ApprovalQueueView({ waitingLists }: ApprovalQueueViewProperties)
           listFooter={
             isPhoneScreen ? (
               <QueueScrollFooter
+                shortName={queue.shortName}
                 shownCount={shownPaymentVoucherLists.length}
                 matchingCount={visiblePaymentVoucherLists.length}
                 totalCount={paymentVoucherLists.length}
@@ -291,6 +292,7 @@ export function ApprovalQueueView({ waitingLists }: ApprovalQueueViewProperties)
               />
             ) : (
               <QueuePagination
+                shortName={queue.shortName}
                 pageNumber={pageNumber}
                 pageCount={pageCount}
                 pageSize={pageSize}

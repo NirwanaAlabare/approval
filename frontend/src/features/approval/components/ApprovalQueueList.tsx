@@ -1,8 +1,9 @@
 import { use, useRef, useState, type ReactNode } from 'react'
 
-import { BackLink } from '@/components/BackLink'
+import { BackLink, StickyBackLink } from '@/components/BackLink'
 import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
 import { keepSearchResultsInView } from '@/lib/stickySearchBar'
+import { useStuckClass } from '@/lib/useStuckClass'
 
 import { QueueBackPathContext, useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
@@ -81,7 +82,9 @@ export function ApprovalQueueList({
   listFooter,
 }: ApprovalQueueListProperties) {
   const queue = useApprovalQueueDefinition()
+  const backPath = use(QueueBackPathContext)
   const searchBar = useRef<HTMLDivElement>(null)
+  useStuckClass(searchBar)
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -100,8 +103,10 @@ export function ApprovalQueueList({
       <QueueBackLink />
       {heading}
 
-      {/* Kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas untuk mencari. */}
+      {/* Kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas untuk mencari.
+          Saat menempel, tombol Back kecil muncul di kirinya (tombol Back di atas sudah tergulung). */}
       <div ref={searchBar} className="queue-search-bar">
+        <StickyBackLink to={backPath} />
         <label className="search-box queue-search">
           <SearchIcon size={18} />
           <input

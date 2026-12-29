@@ -81,6 +81,23 @@ export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
 
 export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [PAYMENT_VOUCHER_LIST_QUEUE, PAYMENT_LIST_SECOND_QUEUE]
 
+/** Approval Costing dan BOM (Approval Center NDS, features/marketing). Sama dengan kode menunya di backend. */
+export type MarketingApprovalId = 'costing-approval' | 'bom-approval'
+
+/** Approval FTR CBD dan FTR DP (Purchasing, features/purchasing). Sama dengan kode menunya di backend. */
+export type PurchasingApprovalId = 'ftr-cbd-approval' | 'ftr-dp-approval'
+
+/** Semua approval yang punya angka "menunggu" di /approval/overview (menu samping, kartu modul). */
+export type ApprovalOverviewId = ApprovalQueueId | MarketingApprovalId | PurchasingApprovalId
+
+export const APPROVAL_OVERVIEW_IDS: ApprovalOverviewId[] = [
+  ...APPROVAL_QUEUES.map((queue) => queue.id),
+  'costing-approval',
+  'bom-approval',
+  'ftr-cbd-approval',
+  'ftr-dp-approval',
+]
+
 /** Antrean yang sedang dibuka. Dipasang oleh ApprovalQueueBoard untuk semua komponen di dalamnya. */
 export const ApprovalQueueContext = createContext<ApprovalQueueDefinition | null>(null)
 

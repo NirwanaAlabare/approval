@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { StickyBackButton } from '@/components/BackLink'
 import {
   ArrowLeftIcon,
   CalendarIcon,
@@ -11,6 +12,7 @@ import {
   WalletIcon,
   XIcon,
 } from '@/components/icons'
+import { useStuckClass } from '@/lib/useStuckClass'
 
 import { useApprovalQueueDefinition } from '../approvalQueues'
 import {
@@ -77,6 +79,9 @@ export function PaymentVoucherListDetail({
   const [searchText, setSearchText] = useState('')
   const [shownVoucherCount, setShownVoucherCount] = useState(VOUCHERS_SHOWN_PER_STEP)
   const drawerElement = useRef<HTMLElement>(null)
+  // Di HP tab dan kotak cari menempel di bawah navbar; saat menempel tombol Back kecil muncul di kiri tab.
+  const toolbarElement = useRef<HTMLDivElement>(null)
+  useStuckClass(toolbarElement)
 
   useEffect(() => {
     if (isCoveredByDialog) return
@@ -140,7 +145,8 @@ export function PaymentVoucherListDetail({
 
   const detailBody = (
     <>
-      <div className="pvl-detail-toolbar">
+      <div ref={toolbarElement} className="pvl-detail-toolbar">
+        {presentation === 'page' && <StickyBackButton onClick={onClose} />}
         <SegmentedTabs
           tabs={[
             {

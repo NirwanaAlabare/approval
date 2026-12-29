@@ -7,11 +7,11 @@ import { getInitialsOfName } from '@/lib/getInitialsOfName'
 
 const ACCOUNT_PAGES = [
   { path: '/change-password', label: 'Change password', note: 'Update your sign-in password', Icon: LockIcon },
-  { path: '/signature', label: 'My signature', note: 'Draw your signature', Icon: SignatureIcon },
+  { path: '/signature', label: 'Digital signature', note: 'Draw your signature', Icon: SignatureIcon },
 ]
 
 /**
- * Kerangka halaman akun (Change password dan My signature). Di PC dan tablet: satu kartu di tengah layar, kiri
+ * Kerangka halaman akun (Change password dan Digital signature). Di PC dan tablet: satu kartu di tengah layar, kiri
  * panel navy berisi nama pengguna dan menu halaman akun, kanan isi halamannya. Di HP panel navy disembunyikan
  * (menu akun sudah ada di menu profil), jadi tampil sebagai kartu biasa.
  */

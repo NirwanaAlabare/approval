@@ -9,6 +9,39 @@ definitions:
     - old_password
     - password
     type: object
+  controllers.FtrActionInput:
+    properties:
+      numbers:
+        example:
+        - FTR/C/NAG/1026/00687
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - numbers
+    type: object
+  controllers.FtrCancelInput:
+    properties:
+      numbers:
+        example:
+        - FTR/C/NAG/1026/00687
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+      reason:
+        description: |-
+          Optional, saved in the approval history with every FTR cancelled in this request (SignalBit has no column
+          for it).
+        example: Wrong PO, will be made again
+        maxLength: 500
+        type: string
+    required:
+    - numbers
+    type: object
   controllers.ListActionInput:
     properties:
       pl_numbers:
@@ -55,6 +88,39 @@ definitions:
     required:
     - password
     - username
+    type: object
+  controllers.MarketingDecideInput:
+    properties:
+      action:
+        description: approve, return (Return to Staff) or cancel.
+        enum:
+        - approve
+        - return
+        - cancel
+        example: approve
+        type: string
+      ids:
+        example:
+        - 12
+        items:
+          type: integer
+        maxItems: 200
+        minItems: 1
+        type: array
+      note:
+        description: Required for return and cancel; written to the NDS timeline (process_logs)
+          and the approval history.
+        example: Price is not final yet
+        maxLength: 1000
+        type: string
+      seen_at:
+        description: 'seen_at of the list the approver decided from: a document changed
+          after it is skipped.'
+        example: "2026-12-28 14:05:00"
+        type: string
+    required:
+    - action
+    - ids
     type: object
   controllers.SaveSignatureInput:
     properties:
@@ -174,6 +240,600 @@ paths:
       summary: Replace the menus of a user.
       tags:
       - Access
+  /approval/boms:
+    get:
+      description: One row per worksheet, newest first, with the number of BOMs per
+        status. Same filters as the Costing list (the date is the BOM date). Needs
+        the bom-approval menu.
+      parameters:
+      - description: Status
+        example: awaiting
+        in: query
+        name: status
+        type: string
+      - description: Search text
+        in: query
+        name: keyword
+        type: string
+      - description: Columns to search, comma separated
+        example: number,worksheet
+        in: query
+        name: search_by
+        type: string
+      - description: From date
+        example: "2026-12-01"
+        in: query
+        name: date_from
+        type: string
+      - description: To date
+        example: "2026-12-31"
+        in: query
+        name: date_to
+        type: string
+      - description: Page, from 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page, max 1000
+        example: 20
+        in: query
+        name: per_page
+        type: integer
+      - description: One row per document instead of one per Sales Order
+        in: query
+        name: per_document
+        type: boolean
+      - description: newest (default) or oldest
+        example: newest
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: BOMs of the NDS Approval Center.
+      tags:
+      - Marketing Approval
+  /approval/boms/{id}/detail:
+    get:
+      description: Header, lock state, the "BOM needs an update" notes of NDS, image
+        count (images of the Costing), the Breakdown Order table and the BOM sections
+        (material rows split per Sales Order cell with rowspans, charge rows) with
+        their values and the total value. Needs the bom-approval menu.
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Detail of a BOM, as the NDS BOM detail page shows it.
+      tags:
+      - Marketing Approval
+  /approval/boms/{id}/images/{index}:
+    get:
+      description: The file of the active image at this index (from 0, oldest first)
+        of the Costing of the BOM's Sales Order, read from NDS_PUBLIC_DIR/uploads/costing.
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Image index, from 0
+        in: path
+        name: index
+        required: true
+        type: integer
+      produces:
+      - image/jpeg
+      - image/png
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Image of the Costing of a BOM.
+      tags:
+      - Marketing Approval
+  /approval/boms/{id}/timeline:
+    get:
+      description: The NDS timeline (process_logs) of the Costing the BOM belongs
+        to, as the NDS Approval Center shows it for a BOM row.
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Timeline of the Costing of a BOM.
+      tags:
+      - Marketing Approval
+  /approval/boms/decide:
+    post:
+      description: 'As the NDS Approval Center does it, in one transaction: only Awaiting
+        Approval BOMs are processed; a BOM is approved only when its Costing is Approved
+        and every material has an item and cons; a BOM whose materials are ordered
+        (PO) cannot be cancelled. Written to bom and the NDS timeline (process_logs),
+        and to the approval history. Answers a result per BOM.'
+      parameters:
+      - description: BOM ids, action, note (required for return and cancel) and seen_at
+          of the list
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.MarketingDecideInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve, Return to Staff or Cancel BOMs.
+      tags:
+      - Marketing Approval
+  /approval/costings:
+    get:
+      description: 'One row per active Sales Order, newest first, with the number
+        of Costings per status. Filters: status (awaiting, return, cancel, approved,
+        unlocked; empty = all), keyword with search_by (number, worksheet, buyer,
+        brand, style; comma separated, empty = all), date_from and date_to (both or
+        none, YYYY-MM-DD, Costing date). Needs the costing-approval menu.'
+      parameters:
+      - description: Status
+        example: awaiting
+        in: query
+        name: status
+        type: string
+      - description: Search text
+        in: query
+        name: keyword
+        type: string
+      - description: Columns to search, comma separated
+        example: number,buyer
+        in: query
+        name: search_by
+        type: string
+      - description: From date
+        example: "2026-12-01"
+        in: query
+        name: date_from
+        type: string
+      - description: To date
+        example: "2026-12-31"
+        in: query
+        name: date_to
+        type: string
+      - description: Page, from 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page, max 1000
+        example: 20
+        in: query
+        name: per_page
+        type: integer
+      - description: One row per document instead of one per Sales Order
+        in: query
+        name: per_document
+        type: boolean
+      - description: newest (default) or oldest
+        example: newest
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Costings of the NDS Approval Center.
+      tags:
+      - Marketing Approval
+  /approval/costings/{id}/detail:
+    get:
+      description: Header (buyer, product, price & currency, lock state), image count,
+        the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables
+        (Qty BOM, Value, %), Other Cost with G&A, and the summary (Total Cost, Balance
+        Other Cost, VAT, Profit 6%). Text null = NDS shows "-". Needs the costing-approval
+        menu.
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Detail of a Costing, as the NDS Costing detail page shows it.
+      tags:
+      - Marketing Approval
+  /approval/costings/{id}/images/{index}:
+    get:
+      description: The file of the active Costing image at this index (from 0, oldest
+        first), read from NDS_PUBLIC_DIR/uploads/costing.
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Image index, from 0
+        in: path
+        name: index
+        required: true
+        type: integer
+      produces:
+      - image/jpeg
+      - image/png
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Image of a Costing.
+      tags:
+      - Marketing Approval
+  /approval/costings/{id}/timeline:
+    get:
+      description: The NDS timeline (process_logs) of the Costing, its BOMs and SOs,
+        oldest first.
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Timeline of a Costing.
+      tags:
+      - Marketing Approval
+  /approval/costings/decide:
+    post:
+      description: 'As the NDS Approval Center does it, in one transaction: only Awaiting
+        Approval Costings are processed; a Costing with an active Sales Order cannot
+        be cancelled. Written to costings and the NDS timeline (process_logs), and
+        to the approval history. Answers a result per Costing.'
+      parameters:
+      - description: Costing ids, action, note (required for return and cancel) and
+          seen_at of the list
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.MarketingDecideInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve, Return to Staff or Cancel Costings.
+      tags:
+      - Marketing Approval
+  /approval/ftr-cbds:
+    get:
+      description: SignalBit FTR CBDs with draft rows, the one created longest ago
+        first, with their PO numbers and totals per currency (draft rows only, like
+        approve_ftrcbd.php). Needs the ftr-cbd-approval menu turned on in User Role.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List FTR CBDs waiting for approval.
+      tags:
+      - Approval FTR CBD
+  /approval/ftr-cbds/approve:
+    post:
+      description: 'Approves each FTR CBD on its own (one transaction each) and returns
+        a result per FTR: its draft rows become Approved with confirm_user and confirm_date,
+        and the activity is written to tbl_log_ftr (proses_approve_ftrcbd.php). Each
+        approved FTR is added to the approval history.'
+      parameters:
+      - description: FTR CBD numbers to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FtrActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve FTR CBDs.
+      tags:
+      - Approval FTR CBD
+  /approval/ftr-cbds/cancel:
+    post:
+      description: 'Cancels each FTR CBD on its own (one transaction each) and returns
+        a result per FTR: its draft rows become Cancel with cancel_user and cancel_date,
+        and the activity is written to tbl_log_ftr. Each cancelled FTR is added to
+        the approval history with the optional reason.'
+      parameters:
+      - description: FTR CBD numbers to cancel (max 200) and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FtrCancelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Cancel FTR CBDs.
+      tags:
+      - Approval FTR CBD
+  /approval/ftr-cbds/detail:
+    get:
+      description: Header and the rows per PO (subtotal, tax, total), like get_detail_ftrcbd.php.
+        number is a query parameter because it contains slashes.
+      parameters:
+      - description: FTR CBD number
+        example: FTR/C/NAG/1026/00687
+        in: query
+        name: number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: One FTR CBD with its PO lines.
+      tags:
+      - Approval FTR CBD
+  /approval/ftr-dps:
+    get:
+      description: SignalBit FTR DPs with draft rows, the one created longest ago
+        first, with their PO numbers, PO totals and down payments per currency (draft
+        rows only, like approve_ftrdp.php). Needs the ftr-dp-approval menu turned
+        on in User Role.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List FTR DPs waiting for approval.
+      tags:
+      - Approval FTR DP
+  /approval/ftr-dps/approve:
+    post:
+      description: 'Approves each FTR DP on its own (one transaction each) and returns
+        a result per FTR: its draft rows become Approved with confirm_user and confirm_date,
+        and the activity is written to tbl_log_ftr (proses_approve_ftrdp.php). Each
+        approved FTR is added to the approval history.'
+      parameters:
+      - description: FTR DP numbers to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FtrActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve FTR DPs.
+      tags:
+      - Approval FTR DP
+  /approval/ftr-dps/cancel:
+    post:
+      description: 'Cancels each FTR DP on its own (one transaction each) and returns
+        a result per FTR: its draft rows become Cancel with cancel_user and cancel_date,
+        and the activity is written to tbl_log_ftr. Each cancelled FTR is added to
+        the approval history with the optional reason.'
+      parameters:
+      - description: FTR DP numbers to cancel (max 200) and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FtrCancelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Cancel FTR DPs.
+      tags:
+      - Approval FTR DP
+  /approval/ftr-dps/detail:
+    get:
+      description: Header and the rows per PO (PO total, DP percent, DP amount, balance),
+        like the DP list page (ajaxm_ftrdp.php). number is a query parameter because
+        it contains slashes.
+      parameters:
+      - description: FTR DP number
+        example: FTR/D/NAG/1026/00027
+        in: query
+        name: number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: One FTR DP with its PO lines.
+      tags:
+      - Approval FTR DP
   /approval/overview:
     get:
       description: 'For the side menu counts. Any signed-in user may call it: per

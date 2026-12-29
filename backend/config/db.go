@@ -17,26 +17,32 @@ type Connections struct {
 	Primary   *gorm.DB
 	NDS       *gorm.DB
 	SignalBit *gorm.DB
+	// Marketing is the database of the NDS Marketing module (costings, bom, process_logs), named nds.
+	Marketing *gorm.DB
 }
 
 func ConnectDatabases() Connections {
 	env := utils.Getenv("ENVIRONMENT", "development")
 
 	// Env keys: DATABASE_HOST, ... for primary; DATABASE_HOST_NDS, ... for NDS;
-	// DATABASE_HOST_SIGNALBIT, ... for SignalBit
+	// DATABASE_HOST_SIGNALBIT, ... for SignalBit; DATABASE_HOST_MARKETING, ... for Marketing
 	primary := openMySQLConnection(env, "", "root", "", "127.0.0.1", "3306", "approval")
 	nds := openMySQLConnection(env, "_NDS", "root", "", "127.0.0.1", "3306", "laravel_nds")
 	signalBit := openMySQLConnection(env, "_SIGNALBIT", "root", "", "127.0.0.1", "3306", "signalbit_bk_sep26")
+	marketing := openMySQLConnection(env, "_MARKETING", "root", "", "127.0.0.1", "3306", "nds")
 
 	return Connections{
 		Primary:   primary,
 		NDS:       nds,
 		SignalBit: signalBit,
+		Marketing: marketing,
 	}
 }
 
 func (c Connections) Close() {
-	for name, db := range map[string]*gorm.DB{"primary": c.Primary, "NDS": c.NDS, "SignalBit": c.SignalBit} {
+	for name, db := range map[string]*gorm.DB{
+		"primary": c.Primary, "NDS": c.NDS, "SignalBit": c.SignalBit, "Marketing": c.Marketing,
+	} {
 		if db == nil {
 			continue
 		}

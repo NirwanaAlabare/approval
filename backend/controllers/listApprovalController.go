@@ -170,6 +170,7 @@ func CancelPaymentListsInSecondApproval(c *gin.Context) {
 func GetApprovalOverview(c *gin.Context) {
 	ndsDB := c.MustGet("db_nds").(*gorm.DB)
 	signalBitDB := c.MustGet("db_signalbit").(*gorm.DB)
+	marketingDB := c.MustGet("db_marketing").(*gorm.DB)
 
 	userID, err := token.ExtractTokenID(c)
 	if err != nil {
@@ -203,6 +204,42 @@ func GetApprovalOverview(c *gin.Context) {
 			return
 		}
 		queues[kind.ID] = gin.H{"has_access": true, "summary": overview}
+	}
+	// FTR CBD and FTR DP (Purchasing): the number of FTRs waiting and since when each waits (created).
+	for _, kind := range models.FtrApprovalKinds {
+		if !slices.Contains(menus, kind.MenuCode) {
+			queues[kind.MenuCode] = gin.H{"has_access": false}
+			continue
+		}
+
+		overview, err := kind.Overview(signalBitDB)
+		if err != nil {
+			log.Printf("reading the %s overview failed: %v", kind.Name, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
+		queues[kind.MenuCode] = gin.H{"has_access": true, "summary": overview}
+	}
+	// Costing and BOM (NDS Approval Center): the number waiting for approval and since when each waits
+	// (last saved), for the late and new counts.
+	for _, kind := range models.MarketingApprovalKinds {
+		if !slices.Contains(menus, kind.MenuCode) {
+			queues[kind.MenuCode] = gin.H{"has_access": false}
+			continue
+		}
+		waiting, err := kind.CountAwaiting(marketingDB)
+		if err == nil {
+			var since []string
+			since, err = kind.AwaitingSince(marketingDB)
+			queues[kind.MenuCode] = gin.H{"has_access": true, "summary": gin.H{
+				"waiting_count": waiting, "payment_voucher_count": 0, "waiting_since_dates": since,
+			}}
+		}
+		if err != nil {
+			log.Printf("counting the awaiting %s failed: %v", kind, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": gin.H{"queues": queues}})

@@ -10,10 +10,6 @@ export default defineConfig(({ mode }) => {
   const backendAddress = environmentVariables.BACKEND_ADDRESS || 'http://localhost:8081'
 
   return {
-    devtools: {
-      // Remove this `apply` property to enable devtools for build as well
-      apply: 'serve',
-    },
     plugins: [react()],
 
     resolve: {

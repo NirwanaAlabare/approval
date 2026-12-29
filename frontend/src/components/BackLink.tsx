@@ -20,3 +20,37 @@ export function BackLink({ to }: { to: string }) {
     </Link>
   )
 }
+
+/**
+ * Bulatan panah kembali di kiri bar yang menempel (kotak cari antrean). Hanya terlihat saat bar itu menempel di
+ * bawah navbar (class "is-stuck", lihat useStuckClass), yaitu saat tombol Back di atas halaman sudah tergulung.
+ *
+ *   <div ref={searchBar} className="queue-search-bar"><StickyBackLink to="/modules/finance" />...</div>
+ */
+export function StickyBackLink({ to }: { to: string }) {
+  return (
+    <Link
+      to={to}
+      className="sticky-back-button"
+      aria-label="Back"
+      title="Back"
+      viewTransition
+      onClick={() => setPageTransitionDirection('back')}
+    >
+      <span>
+        <ArrowLeftIcon size={16} />
+      </span>
+    </Link>
+  )
+}
+
+/** Sama dengan StickyBackLink, untuk Back yang menutup sesuatu (detail di HP), bukan pindah halaman. */
+export function StickyBackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="sticky-back-button" aria-label="Back" title="Back" onClick={onClick}>
+      <span>
+        <ArrowLeftIcon size={16} />
+      </span>
+    </button>
+  )
+}

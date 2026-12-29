@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { CalendarIcon, CheckIcon, ChevronRightIcon, WalletIcon } from '@/components/icons'
 
@@ -11,13 +11,9 @@ import {
   getWaitingSeverity,
   pluralize,
 } from '../formatters'
+import { useLongPressSelection } from '../hooks/useLongPressSelection'
 import type { PaymentVoucherList } from '../types'
 import { CurrencyTotalLines } from './PaymentVoucherListParts'
-
-/** Lama menekan kartu sebelum kartu itu terpilih. */
-const LONG_PRESS_DELAY_MS = 450
-/** Kalau jari bergeser lebih jauh dari ini, pengguna sedang menggulung, bukan menekan lama. */
-const LONG_PRESS_MOVE_TOLERANCE_PX = 8
 
 /**
  * "stacked" = tiap dokumen satu kartu dengan isi bertumpuk (HP, layar sempit);
@@ -56,55 +52,13 @@ export function PaymentVoucherListCards({
   onSelect,
   onOpen,
 }: PaymentVoucherListCardsProperties) {
-  const pressTimer = useRef<number | undefined>(undefined)
-  const pressStartPoint = useRef<{ x: number; y: number } | null>(null)
-  // Setelah tekan lama, "klik" yang menyusul saat jari diangkat tidak boleh membuka detail.
-  const longPressJustHappened = useRef(false)
-
-  function startPress(event: PointerEvent, plNumber: string) {
-    longPressJustHappened.current = false
-    // Tekan lama hanya untuk layar sentuh; dengan mouse pakai kotak centang.
-    if (event.pointerType === 'mouse') return
-
-    pressStartPoint.current = { x: event.clientX, y: event.clientY }
-    window.clearTimeout(pressTimer.current)
-    pressTimer.current = window.setTimeout(() => {
-      pressStartPoint.current = null
-      longPressJustHappened.current = true
-      onSelect(plNumber)
-      navigator.vibrate?.(20)
-    }, LONG_PRESS_DELAY_MS)
-  }
-
-  function cancelPress() {
-    window.clearTimeout(pressTimer.current)
-    pressStartPoint.current = null
-  }
-
-  function cancelPressIfMoved(event: PointerEvent) {
-    const startPoint = pressStartPoint.current
-    if (!startPoint) return
-    const distance = Math.hypot(event.clientX - startPoint.x, event.clientY - startPoint.y)
-    if (distance > LONG_PRESS_MOVE_TOLERANCE_PX) cancelPress()
-  }
+  // Tekan lama hanya untuk layar sentuh; dengan mouse pakai kotak centang.
+  const { pressHandlers, clickFollowsLongPress, clickCheckbox } = useLongPressSelection(onSelect)
 
   function clickCard(paymentVoucherList: PaymentVoucherList) {
-    if (longPressJustHappened.current) {
-      longPressJustHappened.current = false
-      return
-    }
+    if (clickFollowsLongPress()) return
     if (isSelecting && !selectsWithCheckboxes) onToggleSelection(paymentVoucherList.plNumber)
     else onOpen(paymentVoucherList)
-  }
-
-  /** Klik di kotak centang hanya mencentang, tidak membuka detail. */
-  function clickCheckbox(event: MouseEvent) {
-    event.stopPropagation()
-    if (longPressJustHappened.current) {
-      // Tekan lama di kotak ini sudah memilih dokumennya; jangan langsung dilepas lagi.
-      event.preventDefault()
-      longPressJustHappened.current = false
-    }
   }
 
   const listClassName = [
@@ -245,11 +199,7 @@ export function PaymentVoucherListCards({
       <li
         key={list.plNumber}
         className={cardClassName}
-        onPointerDown={(event) => startPress(event, list.plNumber)}
-        onPointerMove={cancelPressIfMoved}
-        onPointerUp={cancelPress}
-        onPointerCancel={cancelPress}
-        onPointerLeave={cancelPress}
+        {...pressHandlers(list.plNumber)}
         onContextMenu={(event) => {
           // Menu bawaan browser saat ditekan lama hanya dimatikan di HP (tempat tekan lama dipakai).
           if (!selectsWithCheckboxes) event.preventDefault()

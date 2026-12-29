@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 
-import { useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
 
 interface QueuePaginationProperties {
+  /** Singkatan dokumen di keterangan jumlah, misalnya "PVL" atau "Costing". Jamaknya cukup ditambah "s". */
+  shortName: string
   /** Halaman yang sedang tampil, mulai dari 1. */
   pageNumber: number
   pageCount: number
@@ -24,6 +25,7 @@ interface QueuePaginationProperties {
  * dan tombol halaman. Kalau semua PVL muat di satu halaman, hanya keterangan jumlah yang tampil.
  */
 export function QueuePagination({
+  shortName,
   pageNumber,
   pageCount,
   pageSize,
@@ -33,7 +35,6 @@ export function QueuePagination({
   onChangePage,
   onChangePageSize,
 }: QueuePaginationProperties) {
-  const { shortName } = useApprovalQueueDefinition()
   const firstRowNumber = matchingCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1
   const lastRowNumber = Math.min(pageNumber * pageSize, matchingCount)
   const isSearching = matchingCount !== totalCount
@@ -116,6 +117,8 @@ export function QueuePagination({
 }
 
 interface QueueScrollFooterProperties {
+  /** Singkatan dokumen, misalnya "PVL" atau "Costing". */
+  shortName: string
   /** Jumlah dokumen yang sudah tampil di daftar. */
   shownCount: number
   /** Jumlah dokumen yang cocok dengan pencarian. */
@@ -129,8 +132,13 @@ interface QueueScrollFooterProperties {
  * Bagian bawah daftar di HP (tanpa halaman, seperti aplikasi Android): saat daftar digulung mendekati bawah,
  * dokumen berikutnya otomatis ditambahkan. Setelah semua tampil, keterangan "All 11 PVLs shown".
  */
-export function QueueScrollFooter({ shownCount, matchingCount, totalCount, onShowMore }: QueueScrollFooterProperties) {
-  const { shortName } = useApprovalQueueDefinition()
+export function QueueScrollFooter({
+  shortName,
+  shownCount,
+  matchingCount,
+  totalCount,
+  onShowMore,
+}: QueueScrollFooterProperties) {
   const footerElement = useRef<HTMLElement>(null)
   const hasMore = shownCount < matchingCount
 

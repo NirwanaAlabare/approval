@@ -1,10 +1,16 @@
 import type { ComponentType } from 'react'
 
 import {
+  BanknoteIcon,
+  CalculatorIcon,
   ClipboardCheckIcon,
   FileStackIcon,
+  LayersIcon,
+  PercentIcon,
   SettingsIcon,
   ShieldCheckIcon,
+  ShoppingCartIcon,
+  TagIcon,
   WalletIcon,
 } from '@/components/icons'
 import { MENU_USER_ROLE, type MenuLooks } from '@/features/access'
@@ -14,8 +20,10 @@ import {
   PAYMENT_VOUCHER_LIST_QUEUE,
   type ApprovalOverview,
   type ApprovalQueueDefinition,
-  type ApprovalQueueId,
+  type ApprovalOverviewId,
 } from '@/features/approval'
+import { BOM_APPROVAL, COSTING_APPROVAL } from '@/features/marketing/marketingApprovals'
+import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
 
 type IconComponent = ComponentType<{ size?: number }>
 
@@ -36,7 +44,7 @@ export interface ModuleSection {
    * Antrean approval di balik menu ini: angka di menu adalah jumlah dokumen yang menunggu,
    * dan menunya disembunyikan kalau pengguna tidak punya akses ke antrean itu.
    */
-  approvalQueueId?: ApprovalQueueId
+  approvalQueueId?: ApprovalOverviewId
   /**
    * Menu bukan antrean (misalnya User Role): hanya tampil kalau menu ini dinyalakan untuk pengguna
    * (lihat useMyMenus). Kotaknya tanpa angka.
@@ -127,6 +135,67 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         description: 'First approved PLs waiting for you',
         icon: ClipboardCheckIcon,
       }),
+    ],
+  },
+  {
+    id: 'marketing',
+    name: 'Marketing',
+    icon: TagIcon,
+    color: '#c2571a',
+    tint: '#fcefe6',
+    description: 'Approvals of the NDS Marketing Approval Center. Pick a menu to review what is waiting for you.',
+    searchWords: 'marketing costing cost bom bill of material sales order so nds approval center harga',
+    searchExample: 'BOM',
+    sections: [
+      {
+        label: COSTING_APPROVAL.title,
+        title: COSTING_APPROVAL.title,
+        description: 'Costings waiting before a Sales Order',
+        icon: CalculatorIcon,
+        path: COSTING_APPROVAL.pagePath,
+        searchWords: 'costing cost harga sales order so',
+        approvalQueueId: COSTING_APPROVAL.id,
+      },
+      {
+        label: BOM_APPROVAL.title,
+        title: BOM_APPROVAL.title,
+        description: 'BOMs of approved Costings waiting for you',
+        icon: LayersIcon,
+        path: BOM_APPROVAL.pagePath,
+        searchWords: 'bom bill of material material cons worksheet',
+        approvalQueueId: BOM_APPROVAL.id,
+      },
+    ],
+  },
+  {
+    id: 'purchasing',
+    name: 'Purchasing',
+    icon: ShoppingCartIcon,
+    color: '#0f7c8c',
+    tint: '#e3f3f5',
+    description: 'Approvals of the AP module FTRs. Pick a menu to review what is waiting for you.',
+    searchWords:
+      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier',
+    searchExample: 'CBD',
+    sections: [
+      {
+        label: FTR_CBD_APPROVAL.title,
+        title: FTR_CBD_APPROVAL.title,
+        description: 'Draft FTR CBDs waiting for approval',
+        icon: BanknoteIcon,
+        path: FTR_CBD_APPROVAL.pagePath,
+        searchWords: 'ftr cbd cash before delivery po supplier',
+        approvalQueueId: FTR_CBD_APPROVAL.id,
+      },
+      {
+        label: FTR_DP_APPROVAL.title,
+        title: FTR_DP_APPROVAL.title,
+        description: 'Draft FTR DPs waiting for approval',
+        icon: PercentIcon,
+        path: FTR_DP_APPROVAL.pagePath,
+        searchWords: 'ftr dp down payment uang muka po supplier',
+        approvalQueueId: FTR_DP_APPROVAL.id,
+      },
     ],
   },
   {

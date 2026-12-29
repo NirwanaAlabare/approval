@@ -2,6 +2,8 @@ import { createBrowserRouter } from 'react-router'
 
 import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
+import { BOM_APPROVAL, COSTING_APPROVAL } from '@/features/marketing'
+import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
@@ -9,8 +11,10 @@ import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherLi
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { MarketingApprovalPage } from '@/pages/MarketingApprovalPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
+import { PurchasingApprovalPage } from '@/pages/PurchasingApprovalPage'
 import { SignaturePage } from '@/pages/SignaturePage'
 import { UserRolePage } from '@/pages/UserRolePage'
 
@@ -35,9 +39,13 @@ export const router = createBrowserRouter([
           { path: '/modules/:groupId', element: <ModuleGroupPage /> },
           { path: PAYMENT_VOUCHER_LIST_QUEUE.pagePath, element: <ApprovalPaymentVoucherListPage /> },
           { path: PAYMENT_LIST_SECOND_QUEUE.pagePath, element: <ApprovalPaymentListSecondPage /> },
+          { path: COSTING_APPROVAL.pagePath, element: <MarketingApprovalPage approval={COSTING_APPROVAL} /> },
+          { path: BOM_APPROVAL.pagePath, element: <MarketingApprovalPage approval={BOM_APPROVAL} /> },
+          { path: FTR_CBD_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_CBD_APPROVAL} /> },
+          { path: FTR_DP_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_DP_APPROVAL} /> },
           { path: '/settings/user-role', element: <UserRolePage /> },
           {
-            // Halaman akun: satu kartu dengan menu Change password / My signature
+            // Halaman akun: satu kartu dengan menu Change password / Digital signature
             element: <AccountLayout />,
             children: [
               { path: '/change-password', element: <ChangePasswordPage /> },

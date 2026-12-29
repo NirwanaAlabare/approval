@@ -1,4 +1,4 @@
-import type { ApprovalQueueId } from './approvalQueues'
+import type { ApprovalOverviewId } from './approvalQueues'
 
 // ---------------------------------------------------------------------------
 // Bentuk data yang dipakai di dalam aplikasi React (camelCase, mudah dibaca).
@@ -56,7 +56,7 @@ export interface ApprovalQueueOverview {
 }
 
 /** Ringkasan semua antrean approval, per ID antrean. */
-export type ApprovalOverview = Partial<Record<ApprovalQueueId, ApprovalQueueOverview>>
+export type ApprovalOverview = Partial<Record<ApprovalOverviewId, ApprovalQueueOverview>>
 
 /** Satu Payment Voucher di dalam sebuah PVL atau Payment List. */
 export interface PaymentVoucherInList {

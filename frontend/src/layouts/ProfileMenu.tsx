@@ -84,7 +84,7 @@ export function ProfileMenu() {
               <SignatureIcon size={20} />
             </span>
             <span className="profile-menu-text">
-              My signature
+              Digital signature
               <small>Draw your signature</small>
             </span>
             <ChevronRightIcon size={16} />

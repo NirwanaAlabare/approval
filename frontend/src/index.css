@@ -393,6 +393,75 @@ h2 {
   }
 }
 
+/*
+ * Tombol Back kecil di kiri bar yang menempel (kotak cari antrean, tab detail di HP): bagian bulat tombol Back di
+ * atas. Lebarnya nol selama bar belum menempel; begitu bar menempel (class is-stuck, tombol Back di atas sudah
+ * tergulung), bulatan ini membuka dan kotak cari di sebelahnya menyempit.
+ */
+.sticky-back-button {
+  --sticky-back-size: 44px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0;
+  height: var(--sticky-back-size);
+  margin-right: 0;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  color: #fff;
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 50%;
+  /* Garis tepi lewat bayangan supaya tidak ikut memakan lebar saat lebarnya nol. */
+  box-shadow:
+    inset 0 0 0 1px #dfe6ef,
+    0 8px 18px -14px rgba(31, 58, 82, 0.55);
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    width 0.2s ease,
+    margin-right 0.2s ease,
+    opacity 0.15s ease,
+    visibility 0s linear 0.2s;
+}
+
+.is-stuck > .sticky-back-button {
+  width: var(--sticky-back-size);
+  margin-right: 8px;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    width 0.2s ease,
+    margin-right 0.2s ease,
+    opacity 0.15s ease 0.05s,
+    visibility 0s;
+}
+
+.sticky-back-button span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--sticky-back-size) - 10px);
+  height: calc(var(--sticky-back-size) - 10px);
+  background: linear-gradient(145deg, #3d6890, var(--color-navy-dark));
+  border-radius: 50%;
+  box-shadow: 0 4px 10px -5px rgba(31, 58, 82, 0.8);
+  transition: transform 0.12s ease;
+}
+
+.sticky-back-button:active span {
+  transform: scale(0.92);
+}
+
+.sticky-back-button:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -2731,11 +2800,14 @@ kbd {
 /* ---------- Antrean PVL: pencarian, jumlah, pilihan, kartu ---------- */
 
 /* Kotak cari antrean menempel di bawah navbar saat digulung. Latarnya setengah tembus dan buram supaya kartu
-   yang lewat di belakangnya tidak mengganggu, selebar halaman (menutup padding kiri-kanan). */
+   yang lewat di belakangnya tidak mengganggu, selebar halaman (menutup padding kiri-kanan). Saat menempel,
+   tombol Back kecil muncul di kirinya dan kotak cari mengisi sisanya. */
 .queue-search-bar {
   position: sticky;
   top: var(--navbar-height);
   z-index: 20;
+  display: flex;
+  align-items: center;
   margin: -6px calc(-1 * var(--page-padding-x)) 0;
   padding: 8px var(--page-padding-x);
   background: color-mix(in srgb, var(--color-page-background) 86%, transparent);
@@ -2744,6 +2816,8 @@ kbd {
 }
 
 .queue-search-bar .search-box {
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: none;
 }
 
@@ -3589,6 +3663,37 @@ html:has(.pull-to-refresh) {
   flex-direction: column;
   min-height: calc(100vh - var(--navbar-height) - var(--page-padding-top));
   min-height: calc(100dvh - var(--navbar-height) - var(--page-padding-top));
+}
+
+/* Tab dan kotak cari detail menempel di bawah navbar saat digulung (seperti kotak cari antrean), dengan tombol
+   Back kecil di kiri tab saat menempel: baris pertama tombol Back dan tab, baris kedua kotak cari selebar bar.
+   Jarak antarkolom nol supaya tombol Back yang lebarnya nol tidak menyisakan celah; jaraknya dari tab diatur
+   margin tombol itu. */
+.pvl-detail-page .pvl-detail-toolbar {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0;
+  margin: 0 calc(-1 * var(--page-padding-x));
+  padding: 8px var(--page-padding-x);
+  background: color-mix(in srgb, var(--color-page-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.pvl-detail-page .pvl-detail-toolbar .sticky-back-button {
+  --sticky-back-size: 38px;
+}
+
+.pvl-detail-page .pvl-detail-toolbar .segmented-tabs {
+  width: auto;
+  min-width: 0;
+}
+
+.pvl-detail-page .pvl-detail-toolbar .search-box {
+  grid-column: 1 / -1;
 }
 
 /* Kepala detail: kartu navy seperti banner halaman (pola garis dan cahayanya dari aturan .page-hero). */
@@ -4454,7 +4559,7 @@ html:has(.pull-to-refresh) {
   }
 }
 
-/* ---------- Halaman akun (Change password, My signature) ---------- */
+/* ---------- Halaman akun (Change password, Digital signature) ---------- */
 
 /* PC: satu kartu di tengah layar, kiri panel navy (nama pengguna + menu akun), kanan isi halaman. */
 .account-page {
@@ -4667,7 +4772,7 @@ html:has(.pull-to-refresh) {
   }
 }
 
-/* ---------- TTD digital (halaman My Signature) ---------- */
+/* ---------- TTD digital (halaman Digital Signature) ---------- */
 
 .signature-section,
 .signature-pad {
@@ -5804,5 +5909,1091 @@ html[data-page-transition='back']::view-transition-new(page) {
   ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Approval Costing / BOM (grup Marketing) ---------- */
+
+/* Tampilan sama dengan antrean Finance (class pvl-*, drawer, dialog); di sini hanya tambahan untuk Costing / BOM. */
+
+/* Lima tab status NDS di atas kotak cari: satu baris; kalau tidak muat, digeser ke samping seperti tab Android.
+   Jarak bawah supaya kotak cari (margin atas negatif) tidak menutupi bagian bawah tab. */
+.mkt-status-tabs {
+  margin: 14px 0 12px;
+}
+
+.mkt-status-tabs .segmented-tabs {
+  flex-wrap: nowrap;
+  padding: 2px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mkt-status-tabs .segmented-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mkt-status-tabs .segmented-tab {
+  flex: none;
+}
+
+/* Catatan Return to Staff / Cancel di bawah keterangan baris. */
+.pvl-card-description.mkt-row-note {
+  margin-top: 4px;
+  color: #8a5300;
+}
+
+/* Status dokumen di tab selain Awaiting Approval (pengganti label lama menunggu). */
+.pvl-card-age.mkt-status-badge {
+  color: var(--color-text-soft);
+  background: #eef2f7;
+}
+
+.pvl-card-age.mkt-status-badge.is-return {
+  color: #5b3fb8;
+  background: #efeafd;
+}
+
+.pvl-card-age.mkt-status-badge.is-cancel {
+  color: #b42318;
+  background: #fdecea;
+}
+
+.pvl-card-age.mkt-status-badge.is-approved {
+  color: var(--color-success);
+  background: var(--color-success-background);
+}
+
+.pvl-card-age.mkt-status-badge.is-unlocked {
+  color: #1d5fa8;
+  background: #e8f1fc;
+}
+
+/* Status di header navy detail: kuning = menunggu, warna lain menurut status. */
+.status-pill.mkt-status-pill.is-return,
+.pvl-detail-status.mkt-status-pill.is-return {
+  color: #d3c4ff;
+  background: rgba(176, 150, 255, 0.16);
+  border-color: rgba(176, 150, 255, 0.34);
+}
+
+.status-pill.mkt-status-pill.is-cancel,
+.pvl-detail-status.mkt-status-pill.is-cancel {
+  color: #ffb4ad;
+  background: rgba(255, 140, 128, 0.14);
+  border-color: rgba(255, 140, 128, 0.32);
+}
+
+.status-pill.mkt-status-pill.is-approved,
+.pvl-detail-status.mkt-status-pill.is-approved {
+  color: #9ee6bb;
+  background: rgba(110, 220, 160, 0.14);
+  border-color: rgba(110, 220, 160, 0.32);
+}
+
+.status-pill.mkt-status-pill.is-unlocked,
+.pvl-detail-status.mkt-status-pill.is-unlocked {
+  color: #a9d0ff;
+  background: rgba(140, 190, 255, 0.14);
+  border-color: rgba(140, 190, 255, 0.32);
+}
+
+/* Tabel detail Costing / BOM (kolom angka digabung): panel detail dibuat lebih lebar dari panel PVL. */
+.drawer.mkt-drawer {
+  width: min(1240px, 100%);
+}
+
+/* Return to Staff: ungu, di antara Cancel (merah) dan Approve (hijau). */
+.approval-action-button.is-return {
+  background: linear-gradient(90deg, #7b5ce0, #6043c4);
+}
+
+.button-return {
+  color: #ffffff;
+  background: linear-gradient(135deg, #8a6cf0, #6043c4);
+  box-shadow: 0 10px 20px -10px rgba(96, 67, 196, 0.85);
+}
+
+/* ----- Isi detail ----- */
+
+/* Blok biasa (bukan flex seperti .alert): judul, kalimat dan daftar perubahan BOM tersusun ke bawah. */
+.mkt-detail-alert {
+  display: block;
+  margin: 0;
+}
+
+.mkt-detail-alert ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.alert.mkt-lock-alert {
+  color: #1d4f86;
+  background: #eaf3fd;
+}
+
+.pvl-detail-body .mkt-detail-alert {
+  margin-bottom: 12px;
+}
+
+.mkt-detail-blocks {
+  display: grid;
+  gap: 16px;
+}
+
+.pvl-detail-body .mkt-detail-blocks {
+  margin-top: 12px;
+}
+
+.mkt-detail-block {
+  min-width: 0;
+}
+
+.mkt-detail-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.mkt-detail-block-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #1f3b52;
+}
+
+.mkt-detail-block-head .count-pill {
+  height: 18px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+/* Total kategori di kanan judul. */
+.mkt-detail-block-aside {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.mkt-detail-block-aside b {
+  font-weight: 800;
+  color: #1f3b52;
+}
+
+/* Kartu tabel di detail: tanpa jarak dalam (juga di HP, tempat kartu voucher Finance diberi jarak). */
+.drawer-body .mkt-detail-block .table-wrapper.is-card,
+.pvl-detail-body .mkt-detail-block .table-wrapper.is-card {
+  margin-top: 0;
+  padding: 0;
+  border-radius: 16px;
+}
+
+.mkt-detail-table {
+  font-size: 12.5px;
+}
+
+.mkt-detail-table th {
+  padding: 10px 10px;
+  font-size: 10.5px;
+}
+
+.mkt-detail-table.data-table.is-compact td {
+  padding: 8px 10px;
+}
+
+.mkt-detail-table td.column-number {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-detail-table td.is-value {
+  font-weight: 700;
+  color: #16324a;
+}
+
+/* Sel yang digabung (rowspan) seperti tabel BOM NDS. */
+.mkt-detail-table td.mkt-merged {
+  vertical-align: top;
+  background: #fbfcfe;
+  border-right: 1px solid var(--color-border-soft);
+}
+
+.mkt-bom-table tbody tr td {
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.mkt-detail-table tfoot td {
+  padding: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #16324a;
+  background: #f4f7fb;
+  border-top: 1px solid #dfe6ef;
+}
+
+.mkt-detail-table tfoot tr + tr td {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.mkt-detail-empty {
+  margin: 14px 0 0;
+}
+
+/* Kategori tanpa baris: satu baris pendek, bukan tabel kosong. */
+.mkt-detail-empty-line {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed #d6dfeb;
+  border-radius: 12px;
+}
+
+/* Tabel dengan kolom NDS digabung per kelompok: angka utama tebal, keterangan kecil di bawahnya (muat tanpa digeser). */
+.mkt-grouped-table.data-table.is-compact td {
+  padding: 10px 12px;
+  vertical-align: top;
+}
+
+.mkt-grouped-table th {
+  padding: 10px 12px;
+}
+
+.mkt-grouped-table .mkt-column-no {
+  width: 44px;
+  color: var(--color-text-muted);
+}
+
+/* Shell / rule BOM dengan cons, loss dan harga: di PC cukup lebar supaya "Costing 14,600.000 IDR" satu baris (di tablet
+   tidak, supaya tabel tetap muat tanpa digeser). */
+@media (min-width: 1100px) {
+  .mkt-bom-table .mkt-bom-line-cell {
+    min-width: 190px;
+  }
+}
+
+.mkt-stack-main {
+  display: block;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.mkt-stack-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.mkt-detail-table tfoot .mkt-stack-main {
+  font-weight: 800;
+  color: #16324a;
+}
+
+.mkt-material-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-strong);
+}
+
+.mkt-material-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.mkt-stack-detail em,
+.mkt-material-meta em,
+.mkt-bom-line-head em {
+  font-style: normal;
+  color: var(--color-text-soft);
+}
+
+.mkt-set-chip {
+  padding: 1px 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: var(--color-text-soft);
+  background: #eef3f9;
+  border-radius: 999px;
+}
+
+/* HP: satu kartu per baris detail. */
+.mkt-row-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.mkt-row-card {
+  padding: 12px 14px;
+  font-size: 13px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.mkt-row-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mkt-row-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mkt-row-no {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--color-blue);
+  background: var(--color-blue-tint);
+  border-radius: 8px;
+}
+
+.mkt-card-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.mkt-card-values dt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.mkt-card-values dd {
+  min-width: 0;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.mkt-total-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  font-weight: 800;
+  color: #16324a;
+  background: #f4f7fb;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.mkt-total-card > div {
+  text-align: right;
+}
+
+.mkt-total-card small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* BOM di HP: baris BOM (shell / rule, cons, loss, harga), lalu satu baris per color / size. */
+.mkt-bom-line {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.mkt-bom-line-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.mkt-bom-line-head b {
+  flex-basis: 100%;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+}
+
+.mkt-bom-size {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--color-border-soft);
+}
+
+.mkt-bom-line-head + .mkt-bom-size {
+  border-top: 0;
+}
+
+.mkt-bom-size b {
+  font-size: 13px;
+  color: var(--color-text-strong);
+}
+
+.mkt-bom-size-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-bom-size small {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.mkt-bom-size small em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+/* Order breakdown di HP: qty per size. */
+.mkt-size-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.mkt-size-values > div {
+  padding: 6px 8px;
+  text-align: center;
+  background: #f4f7fb;
+  border-radius: 10px;
+}
+
+.mkt-size-values > .is-total {
+  background: var(--color-blue-tint);
+}
+
+.mkt-size-values dt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.mkt-size-values dd {
+  margin: 1px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+}
+
+.mkt-summary-table tbody th {
+  padding: 10px 14px;
+  font-size: 12px;
+  text-align: left;
+  color: #1f3b52;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.mkt-summary-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.mkt-summary-rate {
+  margin-left: 4px;
+  color: var(--color-text-muted);
+}
+
+/* Angka utama Costing (Qty planned, SMV, VAT, Confirm price). */
+.mkt-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mkt-kpi {
+  padding: 12px 14px;
+  background: var(--color-surface);
+  border: 1px solid #dfe6ef;
+  border-radius: 16px;
+}
+
+.mkt-kpi small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #8296ad;
+}
+
+.mkt-kpi b {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  color: #16324a;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-kpi em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.mkt-kpi.is-highlight {
+  color: #ffffff;
+  background: linear-gradient(130deg, #183048 0%, #2f6db0 100%);
+  border-color: transparent;
+}
+
+.mkt-kpi.is-highlight small,
+.mkt-kpi.is-highlight em {
+  color: #a9bfd6;
+}
+
+.mkt-kpi.is-highlight b {
+  color: #ffffff;
+}
+
+/* Isian Buyer & product / Price & currency. */
+.mkt-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+}
+
+.mkt-values > div {
+  min-width: 0;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.mkt-values > .is-wide {
+  grid-column: 1 / -1;
+  border-bottom: 0;
+}
+
+.mkt-values dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #8296ad;
+}
+
+.mkt-values dd {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.mkt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mkt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  font-size: 12px;
+  background: #eef2f7;
+  border-radius: 999px;
+}
+
+.mkt-chip small {
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.mkt-grand-total {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 12px 16px;
+  color: #ffffff;
+  background: var(--color-navy);
+  border-radius: 14px;
+}
+
+.mkt-grand-total span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #a9bfd6;
+}
+
+.mkt-grand-total b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gambar Costing: gambar besar, tombol sebelum / sesudah, deretan gambar kecil. */
+.mkt-images {
+  display: grid;
+  gap: 10px;
+}
+
+.pvl-detail-body .mkt-images {
+  margin-top: 12px;
+}
+
+.mkt-image-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid #dfe6ef;
+  border-radius: 16px;
+}
+
+.mkt-image-stage img {
+  max-width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.mkt-image-nav {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dfe6ef;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.mkt-image-nav.is-previous {
+  left: 10px;
+}
+
+.mkt-image-nav.is-next {
+  right: 10px;
+}
+
+.mkt-image-cover,
+.mkt-image-count {
+  position: absolute;
+  top: 10px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.mkt-image-cover {
+  left: 10px;
+  color: #ffffff;
+  background: var(--color-navy);
+}
+
+.mkt-image-count {
+  right: 10px;
+  color: var(--color-text-soft);
+  background: #eef2f7;
+}
+
+.mkt-image-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.mkt-image-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 2px solid #dfe6ef;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.mkt-image-thumb.is-active {
+  border-color: var(--color-blue);
+}
+
+.mkt-image-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Timeline Costing dari NDS (process_logs). */
+.table-wrapper.is-card.mkt-timeline-card {
+  padding: 4px 18px 16px;
+}
+
+.pvl-detail-body .table-wrapper.is-card.mkt-timeline-card {
+  margin-top: 12px;
+  padding: 4px 16px 14px;
+}
+
+.mkt-timeline {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.mkt-timeline li {
+  --dot-color: #9fb0c3;
+  position: relative;
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 12px;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+
+.mkt-timeline li::before {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  content: '';
+  background: var(--dot-color);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot-color) 18%, transparent);
+}
+
+.mkt-timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 17px;
+  bottom: -10px;
+  left: 4px;
+  width: 1px;
+  content: '';
+  background: #e3e9f1;
+}
+
+.mkt-timeline li.is-approved {
+  --dot-color: #1f8a4c;
+}
+
+.mkt-timeline li.is-returned {
+  --dot-color: #6d4fc9;
+}
+
+.mkt-timeline li.is-cancelled {
+  --dot-color: #d4342c;
+}
+
+.mkt-timeline li.is-unlocked {
+  --dot-color: #2f7fd6;
+}
+
+.mkt-timeline time {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-text-soft);
+}
+
+.mkt-timeline p {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.mkt-timeline small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.mkt-timeline-type {
+  padding: 0 7px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background: #eef2f7;
+  border-radius: 999px;
+}
+
+.mkt-timeline-message {
+  margin: 14px 0 2px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.mkt-timeline-message.is-error {
+  color: var(--color-danger);
+}
+
+@media (max-width: 900px) {
+  .mkt-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .mkt-status-tabs {
+    margin: 12px calc(-1 * var(--page-padding-x)) 10px;
+    padding: 0 var(--page-padding-x);
+  }
+
+  .mkt-status-tabs .segmented-tabs {
+    scroll-padding: 0 var(--page-padding-x);
+  }
+
+  .mkt-detail-block-aside {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* Tiga atau empat tab detail dalam satu baris (Finance: dua kolom untuk dua tab). Lebar tiap tab mengikuti isinya
+     lalu sisa ruang dibagi rata, supaya "Materials 7" atau "Images 3" tidak terpotong di HP 360px. */
+  .pvl-detail-toolbar.mkt-detail-toolbar .segmented-tabs {
+    grid-template-columns: none;
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+  }
+
+  .pvl-detail-toolbar.mkt-detail-toolbar .segmented-tab {
+    gap: 5px;
+    padding: 0 6px;
+  }
+
+  /* Saat menempel, tombol Back kecil ikut di baris tab: angka di tab disembunyikan supaya empat tab tetap muat. */
+  .pvl-detail-toolbar.mkt-detail-toolbar.is-stuck .segmented-tab .count-pill {
+    display: none;
+  }
+
+  .mkt-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mkt-kpi b {
+    font-size: 16px;
+  }
+
+  .mkt-image-stage {
+    min-height: 220px;
+  }
+
+  .mkt-timeline li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  /* Tiga tombol (Cancel, Return, Approve) di bar pilihan dan di bawah detail. */
+  .selection-action-bar.mkt-action-bar .selection-action-bar-inner {
+    gap: 5px;
+  }
+
+  .selection-action-bar.mkt-action-bar .selection-action-bar-count {
+    width: auto;
+    min-width: 56px;
+    white-space: nowrap;
+  }
+
+  .selection-action-bar.mkt-action-bar .approval-action-button,
+  .mkt-detail-actions .approval-action-button {
+    font-size: 13px;
+  }
+
+  .mkt-detail-actions {
+    gap: 6px;
+  }
+}
+
+/* ---------- Purchasing: FTR CBD dan FTR DP (bentuk sama dengan antrean Finance) ---------- */
+
+/* FTR DP: jumlah DP yang diminta, kecil di bawah total PO. */
+.ftr-dp-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #0f7c8c;
+}
+
+.pvl-card-amount small.ftr-dp-line {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f7c8c;
+}
+
+.pvl-detail-total small.ftr-dp-line {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9fe3ec;
+}
+
+/* Detail: judul tabel PO (di HP menempel di bawah navbar bersama tombol Back kecil). */
+.ftr-lines-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* Isi kolom PI dan Curr di bawah nomor PO, hanya di tablet dan HP. */
+.ftr-line-table .ftr-card-only {
+  display: none;
+}
+
+.ftr-line-table .column-po b {
+  color: #16324a;
+}
+
+.ftr-line-table .column-number .cell-subtext {
+  font-weight: 600;
+}
+
+.ftr-line-table .column-number .amount {
+  font-weight: 700;
+  color: #16324a;
+}
+
+/* Tablet (panel selebar layar): kolom PI dan Curr pindah ke bawah nomor PO, supaya angka tidak terpotong. */
+@media (max-width: 900px) {
+  .ftr-line-table .ftr-card-only {
+    display: inline;
+  }
+
+  .data-table.ftr-line-table .column-pi,
+  .data-table.ftr-line-table .column-currency {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Selection bar: "2 FTR CBDs" tidak dipotong. */
+  .ftr-queue .selection-action-bar-count {
+    width: auto;
+    min-width: 66px;
+    white-space: nowrap;
+  }
+
+  /* Tabel PO jadi kartu: nomor PO (tanggal, PI, mata uang di bawahnya), lalu angka berlabel satu per baris
+     (label di kiri, angka di kanan), jadi angka sebesar apa pun tidak terpotong. */
+  .ftr-line-table,
+  .ftr-line-table tbody {
+    display: block;
+  }
+
+  .ftr-line-table thead {
+    display: none;
+  }
+
+  .ftr-line-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .ftr-line-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .data-table.ftr-line-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .data-table.ftr-line-table td.column-po {
+    margin-bottom: 4px;
+  }
+
+  .ftr-line-table .column-po b {
+    font-size: 13.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table.ftr-line-table td[data-label] {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .ftr-line-table td[data-label]::before {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    content: attr(data-label);
+  }
+
+  .ftr-line-table td[data-label] .cell-subtext {
+    order: 1;
+    margin-top: 0;
+    padding: 0 6px;
+    font-size: 11px;
+    color: #0f7c8c;
+    background: #e3f3f5;
+    border-radius: 999px;
+  }
+
+  .ftr-line-table td[data-label] .ftr-amount {
+    order: 2;
+    margin-left: auto;
   }
 }
