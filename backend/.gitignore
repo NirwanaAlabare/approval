@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+# Pengaturan server tanpa password (disalin menjadi .env di server)
+!.env.server
 
 # Hasil build Go dan log
 *.exe
