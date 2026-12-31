@@ -382,7 +382,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
   },
    {
     id: 'ga-asset',
-    name: 'HRIS',
+    name: 'General Affairs',
     icon: LayersIcon,
     color: '#7a4bb7',
     tint: '#f1eafa',
