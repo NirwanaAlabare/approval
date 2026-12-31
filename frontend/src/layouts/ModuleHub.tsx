@@ -11,6 +11,7 @@ import { ModuleSearchBox } from './ModuleSearchBox'
 import { ModuleTile } from './ModuleTile'
 import {
   MODULE_GROUPS,
+  useGaCounts,
   countWaitingDocuments,
   hasApprovalSections,
   matchesSearchText,
@@ -39,6 +40,7 @@ export function ModuleHub() {
   const visibleGroups = accessibleGroups.filter((group) =>
     matchesSearchText([group.name, group.searchWords, ...group.sections.map((section) => section.label)], searchText),
   )
+  const gaCounts = useGaCounts()
 
   return (
     <section className="module-hub" aria-labelledby="module-hub-title">
@@ -88,12 +90,15 @@ export function ModuleHub() {
                 color={group.color}
                 tint={group.tint}
                 title={group.name}
+                watermark={group.watermark}
                 subtitle={sectionCount === 1 ? '1 menu' : `${sectionCount} menus`}
                 counts={
-                  hasApprovalSections(group.sections)
-                    ? countWaitingDocuments(group.sections, approvalOverview)
-                    : undefined
-                }
+                    group.id === 'ga-asset'
+                      ? gaCounts
+                      : hasApprovalSections(group.sections)
+                        ? countWaitingDocuments(group.sections, approvalOverview)
+                        : undefined
+                  }
                 index={index}
               />
             )

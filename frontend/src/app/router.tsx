@@ -31,6 +31,7 @@ import { PoNonGeneralApprovalPage } from '@/pages/PoNonGeneralApprovalPage'
 import { PurchasingApprovalPage } from '@/pages/PurchasingApprovalPage'
 import { SignaturePage } from '@/pages/SignaturePage'
 import { UserRolePage } from '@/pages/UserRolePage'
+import { GaList } from '@/features/ga'
 
 /**
  * Daftar semua halaman aplikasi.
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
             path: PO_NON_GENERAL_DIRECTOR_APPROVAL.pagePath,
             element: <PoNonGeneralApprovalPage approval={PO_NON_GENERAL_DIRECTOR_APPROVAL} />,
           },
+          { path: '/ga', element: <GaList /> },
           { path: '/settings/user-role', element: <UserRolePage /> },
           {
             // Halaman akun: satu kartu dengan menu Change password / Digital signature
