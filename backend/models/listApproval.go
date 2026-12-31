@@ -9,15 +9,16 @@ import (
 	"gorm.io/gorm"
 )
 
-// List approval = approving a list of payment vouchers as one document. SignalBit has two kinds,
+// List approval = approving a list of payment vouchers as one document. SignalBit has two kinds of list,
 // with the same header/detail table shape:
 //
 //   - Payment Voucher List (PVL), one approval: Draft -> APPROVED.
 //     Ported from ap_dev/module/AP/approve-payment-voucher-list.php (ajx_approve-payment-voucher-list.php,
 //     get_data_payment_voucher_list_det.php, approve_payment_voucher_list.php, cancel_payment_voucher_list.php).
-//   - Payment List (PL), second approval: FIRST APPROVED -> SECOND APPROVED.
-//     Ported from ap_dev/module/AP/approve-payment-list-second.php (ajx_approve-payment-list.php,
-//     get_data_payment_list_det.php, second_approve_payment_list.php, cancel_payment_list.php).
+//   - Payment List (PL), two approvals: Draft -> FIRST APPROVED -> SECOND APPROVED.
+//     Ported from ap_dev/module/AP/approve-payment-list-first.php and approve-payment-list-second.php
+//     (ajx_approve-payment-list.php, get_data_payment_list_det.php, first_approve_payment_list.php,
+//     second_approve_payment_list.php, cancel_payment_list.php).
 //
 // Both use the helpers in pv_data_functions.php (updateStatusPvl, updateStatusPl, updateFromAccountPv).
 
@@ -47,6 +48,9 @@ type ListApprovalKind struct {
 	HasFirstApproval bool
 	// Second approval of a Payment List copies from_account to the payment vouchers in it.
 	CopiesFromAccountOnApprove bool
+	// Payment List: one payment voucher can be saved as several detail rows (split per profit center). It is
+	// counted and shown once, its rows added up (ap_dev commit 1cff8f66).
+	JoinsSplitPaymentVouchers bool
 }
 
 var PaymentVoucherListApproval = ListApprovalKind{
@@ -61,6 +65,22 @@ var PaymentVoucherListApproval = ListApprovalKind{
 	ApprovedAtColumn:    "approve_date",
 	CancellableStatuses: []string{"Draft"},
 	SourceStatusColumn:  "status_pvl",
+}
+
+var PaymentListFirstApproval = ListApprovalKind{
+	ID:                        "payment-list-first",
+	Name:                      "Payment List",
+	PluralName:                "Payment Lists",
+	HeaderTable:               "pv_payment_list_h",
+	DetailTable:               "pv_payment_list_det",
+	WaitingStatus:             "Draft",
+	ApprovedStatus:            "FIRST APPROVED",
+	ApprovedByColumn:          "first_approve_user",
+	ApprovedAtColumn:          "first_approve_date",
+	CancellableStatuses:       []string{"Draft", "FIRST APPROVED"}, // the same cancel as the second approval
+	SourceStatusColumn:        "status_pl",
+	HasFromAccount:            true,
+	JoinsSplitPaymentVouchers: true,
 }
 
 var PaymentListSecondApproval = ListApprovalKind{
@@ -78,10 +98,11 @@ var PaymentListSecondApproval = ListApprovalKind{
 	HasFromAccount:             true,
 	HasFirstApproval:           true,
 	CopiesFromAccountOnApprove: true,
+	JoinsSplitPaymentVouchers:  true,
 }
 
 // ListApprovalKinds are all list approvals, in the order the overview lists them.
-var ListApprovalKinds = []ListApprovalKind{PaymentVoucherListApproval, PaymentListSecondApproval}
+var ListApprovalKinds = []ListApprovalKind{PaymentVoucherListApproval, PaymentListFirstApproval, PaymentListSecondApproval}
 
 const detailStatusCancel = "Cancel"
 
@@ -150,9 +171,14 @@ type PaymentVoucherInList struct {
 	Description string  `json:"description"`
 }
 
-// sql fills {header} and {detail} with this kind's table names.
+// sql fills {header} and {detail} with this kind's table names, and {voucher} with what makes a detail row d one
+// payment voucher (a split payment voucher has the same type and number on several rows).
 func (k ListApprovalKind) sql(query string) string {
-	return strings.NewReplacer("{header}", k.HeaderTable, "{detail}", k.DetailTable).Replace(query)
+	voucher := "d.id"
+	if k.JoinsSplitPaymentVouchers {
+		voucher = "d.type_pv, d.no_kbon"
+	}
+	return strings.NewReplacer("{header}", k.HeaderTable, "{detail}", k.DetailTable, "{voucher}", voucher).Replace(query)
 }
 
 func (k ListApprovalKind) waitingSinceExpression() string {
@@ -191,7 +217,7 @@ func (k ListApprovalKind) ListWaiting(db *gorm.DB) ([]ListForApproval, error) {
 		SELECT h.pl_number,
 			DATE_FORMAT(h.pl_date, '%Y-%m-%d') AS pl_date,
 			COALESCE(h.deskripsi, '') AS description,
-			(SELECT COUNT(*) FROM {detail} d WHERE d.pl_number = h.pl_number AND d.status != ?) AS pv_count,
+			(SELECT COUNT(DISTINCT {voucher}) FROM {detail} d WHERE d.pl_number = h.pl_number AND d.status != ?) AS pv_count,
 			COALESCE(h.created_by, '') AS created_by,
 			DATE_FORMAT(h.created_date, '%Y-%m-%d %H:%i:%s') AS created_date,
 			DATE_FORMAT(`+k.waitingSinceExpression()+`, '%Y-%m-%d %H:%i:%s') AS waiting_since,
@@ -213,7 +239,7 @@ func (k ListApprovalKind) Overview(db *gorm.DB) (ListApprovalOverview, error) {
 	overview := ListApprovalOverview{WaitingSinceDates: []string{}}
 	err := db.Raw(k.sql(`
 		SELECT COUNT(*) AS waiting_count,
-			COALESCE((SELECT COUNT(*) FROM {detail} d
+			COALESCE((SELECT COUNT(DISTINCT d.pl_number, {voucher}) FROM {detail} d
 				INNER JOIN {header} h ON h.pl_number = d.pl_number
 				WHERE h.status = ? AND d.status != ?), 0) AS payment_voucher_count
 		FROM {header}
@@ -285,6 +311,25 @@ func (k ListApprovalKind) GetPaymentVouchers(db *gorm.DB, plNumber string) ([]Pa
 	}
 
 	vouchers := []PaymentVoucherInList{}
+	if k.JoinsSplitPaymentVouchers {
+		// One row per payment voucher, like get_data_payment_list_det.php: its rows added up, the descriptions
+		// that differ joined with "; ".
+		err := db.Raw(k.sql(`
+			SELECT COALESCE(type_pv, '') AS type_pv,
+				COALESCE(no_kbon, '') AS pv_number,
+				DATE_FORMAT(MIN(tgl_kbon), '%Y-%m-%d') AS pv_date,
+				COALESCE(MIN(nama_supp), '') AS supplier,
+				COALESCE(curr, '') AS currency,
+				COALESCE(SUM(total), 0) AS total,
+				COALESCE(GROUP_CONCAT(DISTINCT NULLIF(deskripsi, '') SEPARATOR '; '), '') AS description
+			FROM {detail}
+			WHERE pl_number = ? AND status != ?
+			GROUP BY type_pv, no_kbon, curr
+			ORDER BY MIN(id) ASC`),
+			plNumber, detailStatusCancel,
+		).Scan(&vouchers).Error
+		return vouchers, err
+	}
 	err := db.Raw(k.sql(`
 		SELECT COALESCE(type_pv, '') AS type_pv,
 			COALESCE(no_kbon, '') AS pv_number,

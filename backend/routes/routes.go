@@ -46,6 +46,14 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	paymentVoucherListApproval.POST("/approve", controllers.ApprovePaymentVoucherLists)
 	paymentVoucherListApproval.POST("/cancel", controllers.CancelPaymentVoucherLists)
 
+	// First approval of Payment Lists (data in SignalBit). Access: this menu turned on in User Role.
+	paymentListFirstApproval := auth.Group("/approval/payment-lists/first")
+	paymentListFirstApproval.Use(middlewares.RequireMenuAccess(models.PaymentListFirstApproval.ID))
+	paymentListFirstApproval.GET("", controllers.ListPaymentListsForFirstApproval)
+	paymentListFirstApproval.GET("/details", controllers.GetPaymentVouchersOfPaymentListForFirstApproval)
+	paymentListFirstApproval.POST("/approve", controllers.FirstApprovePaymentLists)
+	paymentListFirstApproval.POST("/cancel", controllers.CancelPaymentListsInFirstApproval)
+
 	// Second approval of Payment Lists (data in SignalBit). Access: this menu turned on in User Role.
 	paymentListSecondApproval := auth.Group("/approval/payment-lists/second")
 	paymentListSecondApproval.Use(middlewares.RequireMenuAccess(models.PaymentListSecondApproval.ID))
@@ -53,6 +61,15 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	paymentListSecondApproval.GET("/details", controllers.GetPaymentVouchersOfPaymentList)
 	paymentListSecondApproval.POST("/approve", controllers.SecondApprovePaymentLists)
 	paymentListSecondApproval.POST("/cancel", controllers.CancelPaymentListsInSecondApproval)
+
+	// The other Finance approvals of the AP module (data in SignalBit): one set of endpoints, {kind} = the menu code.
+	// Access: that menu turned on in User Role.
+	financeApproval := auth.Group("/approval/finance/:kind")
+	financeApproval.Use(controllers.RequireFinanceMenuAccess)
+	financeApproval.GET("", controllers.ListFinanceDocumentsForApproval)
+	financeApproval.GET("/detail", controllers.GetFinanceDocumentDetail)
+	financeApproval.POST("/approve", controllers.ApproveFinanceDocuments)
+	financeApproval.POST("/cancel", controllers.CancelFinanceDocuments)
 
 	// Approval Costing and Approval BOM of the NDS Approval Center (database nds). Access: these menus turned on in
 	// User Role.

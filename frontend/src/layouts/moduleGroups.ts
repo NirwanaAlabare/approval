@@ -1,14 +1,21 @@
 import type { ComponentType } from 'react'
 
 import {
+  BankInIcon,
+  BankOutIcon,
   BanknoteIcon,
   CalculatorIcon,
   ClipboardCheckIcon,
+  CoinsInIcon,
+  CoinsOutIcon,
+  CreditCardIcon,
   FileStackIcon,
   FileTextIcon,
   LayersIcon,
+  ListChecksIcon,
   PackageIcon,
   PercentIcon,
+  ReceiptIcon,
   SettingsIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
@@ -19,12 +26,24 @@ import {
 import { MENU_USER_ROLE, type MenuLooks } from '@/features/access'
 import {
   countLateAndNew,
+  PAYMENT_LIST_FIRST_QUEUE,
   PAYMENT_LIST_SECOND_QUEUE,
   PAYMENT_VOUCHER_LIST_QUEUE,
   type ApprovalOverview,
   type ApprovalQueueDefinition,
   type ApprovalOverviewId,
 } from '@/features/approval'
+import {
+  INCOMING_BANK_APPROVAL,
+  OUTGOING_BANK_APPROVAL,
+  PAYMENT_REGULAR_APPROVAL,
+  PAYMENT_VOUCHER_AP_FIRST_APPROVAL,
+  PAYMENT_VOUCHER_AP_SECOND_APPROVAL,
+  PAYMENT_VOUCHER_EXPENSE_APPROVAL,
+  PETTY_CASH_IN_APPROVAL,
+  PETTY_CASH_OUT_APPROVAL,
+  type FinanceApprovalDefinition,
+} from '@/features/finance/financeApprovals'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing/marketingApprovals'
 import { GENERAL_REQUEST_APPROVAL } from '@/features/purchasing/generalRequests'
 import { PO_GENERAL_DIRECTOR_APPROVAL, PO_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poGeneral'
@@ -102,6 +121,20 @@ function approvalSection(
   }
 }
 
+/** Menu untuk satu approval Finance tambahan (features/finance). */
+function financeSection(
+  approval: FinanceApprovalDefinition,
+  details: { label: string; description: string; icon: IconComponent; searchWords: string },
+): ModuleSection {
+  return {
+    ...details,
+    title: approval.title,
+    tag: approval.stageLabel,
+    path: approval.pagePath,
+    approvalQueueId: approval.id,
+  }
+}
+
 /**
  * Cocok dengan pencarian kalau setiap kata yang diketik ada di salah satu teks (huruf besar/kecil diabaikan).
  * Pencarian kosong cocok dengan semuanya.
@@ -132,18 +165,71 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     tint: '#e7f4ec',
     description: 'Approvals of the AP module. Pick a menu to review what is waiting for you.',
     searchWords:
-      'finance accounting ap payment voucher list pvl pv payment list pl second approval kedua keuangan',
+      'finance accounting ap payment voucher list pvl pv payment list pl regular expense bank petty cash kas second approval kedua keuangan',
     searchExample: 'PVL',
     sections: [
+      financeSection(PAYMENT_REGULAR_APPROVAL, {
+        label: 'Payment Regular',
+        description: 'Draft payments of list payments',
+        icon: CreditCardIcon,
+        searchWords: 'payment regular pelunasan lp ftr',
+      }),
+      financeSection(PAYMENT_VOUCHER_AP_FIRST_APPROVAL, {
+        label: 'Payment Voucher AP (First Approval)',
+        description: 'Draft supplier PVs waiting for first approval',
+        icon: ReceiptIcon,
+        searchWords: 'pv ap kontra bon kontrabon regular installment cicilan dp cbd saldo awal first pertama',
+      }),
+      financeSection(PAYMENT_VOUCHER_AP_SECOND_APPROVAL, {
+        label: 'Payment Voucher AP (Second Approval)',
+        description: 'First approved supplier PVs waiting for you',
+        icon: ReceiptIcon,
+        searchWords: 'pv ap kontra bon kontrabon regular installment cicilan saldo awal second kedua',
+      }),
+      financeSection(PAYMENT_VOUCHER_EXPENSE_APPROVAL, {
+        label: 'Payment Voucher Expense',
+        description: 'Expense PVs, and DP / CBD PVs for second approval',
+        icon: ReceiptIcon,
+        searchWords: 'pv expense biaya dp cbd',
+      }),
       approvalSection(PAYMENT_VOUCHER_LIST_QUEUE, {
         label: 'Payment Voucher List',
         description: 'Draft PVLs waiting for approval',
         icon: FileStackIcon,
       }),
+      approvalSection(PAYMENT_LIST_FIRST_QUEUE, {
+        label: 'Payment List (First Approval)',
+        description: 'Draft PLs waiting for first approval',
+        icon: ListChecksIcon,
+      }),
       approvalSection(PAYMENT_LIST_SECOND_QUEUE, {
         label: 'Payment List (Second Approval)',
         description: 'First approved PLs waiting for you',
         icon: ClipboardCheckIcon,
+      }),
+      financeSection(INCOMING_BANK_APPROVAL, {
+        label: 'Incoming Bank',
+        description: 'Draft incoming bank transactions',
+        icon: BankInIcon,
+        searchWords: 'bank in masuk bm ar collection',
+      }),
+      financeSection(OUTGOING_BANK_APPROVAL, {
+        label: 'Outgoing Bank',
+        description: 'Draft outgoing bank transactions',
+        icon: BankOutIcon,
+        searchWords: 'bank out keluar bk',
+      }),
+      financeSection(PETTY_CASH_IN_APPROVAL, {
+        label: 'Petty Cash In',
+        description: 'Draft petty cash receipts',
+        icon: CoinsInIcon,
+        searchWords: 'petty cash in kas kecil masuk kkm',
+      }),
+      financeSection(PETTY_CASH_OUT_APPROVAL, {
+        label: 'Petty Cash Out',
+        description: 'Draft petty cash payments',
+        icon: CoinsOutIcon,
+        searchWords: 'petty cash out kas kecil keluar kkk',
       }),
     ],
   },

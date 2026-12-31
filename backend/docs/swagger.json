@@ -1221,6 +1221,197 @@
                 }
             }
         },
+        "/approval/finance/{kind}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The documents of one finance approval (kind = its menu code, e.g. incoming-bank) waiting for approval, the one waiting longest first, as the ap_dev page lists them. Needs that menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Finance"
+                ],
+                "summary": "List the finance documents waiting for approval.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "incoming-bank",
+                        "description": "Menu code of the finance approval",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/finance/{kind}/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each document on its own (one transaction each), with the same rules and updates as the ap_dev page, and returns a result per document. Each approved document is added to the approval history (approval database).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Finance"
+                ],
+                "summary": "Approve finance documents.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "incoming-bank",
+                        "description": "Menu code of the finance approval",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Document numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FinanceActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/finance/{kind}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each document on its own (one transaction each), with the same rules and updates as the ap_dev page, and returns a result per document. Each cancelled document is added to the approval history with the optional reason.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Finance"
+                ],
+                "summary": "Cancel finance documents.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "incoming-bank",
+                        "description": "Menu code of the finance approval",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Document numbers to cancel (max 200) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.FinanceCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/finance/{kind}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The header facts and lines of one document of a finance approval, like the detail of the ap_dev page. number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Finance"
+                ],
+                "summary": "One finance document with its lines.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "incoming-bank",
+                        "description": "Menu code of the finance approval",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "BM/NAG/1226/00012",
+                        "description": "Document number, as the list gives it",
+                        "name": "number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/approval/ftr-cbds": {
             "get": {
                 "security": [
@@ -1677,6 +1868,156 @@
                 }
             }
         },
+        "/approval/payment-lists/first": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "SignalBit Payment Lists with status Draft, oldest first, with the account they are paid from. A payment voucher split over several rows (per profit center) counts once. Needs the payment-list-first menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List First"
+                ],
+                "summary": "List Payment Lists waiting for first approval.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/first/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "First approves each Payment List on its own (one transaction each) and returns a result per list. Only Draft lists can be approved; status_pl of their payment vouchers becomes FIRST APPROVED. Each approved list is added to the approval history (approval database).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List First"
+                ],
+                "summary": "First approve Payment Lists.",
+                "parameters": [
+                    {
+                        "description": "Payment List numbers to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ListActionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/first/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List. Each cancelled list is added to the approval history with the optional reason.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List First"
+                ],
+                "summary": "Cancel Payment Lists (first approval).",
+                "parameters": [
+                    {
+                        "description": "Payment List numbers to cancel (max 200) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.ListCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/payment-lists/first/details": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The payment vouchers of a Payment List that are not cancelled, one row per payment voucher (split rows added up). pl_number is a query parameter because it contains slashes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval Payment List First"
+                ],
+                "summary": "Payment vouchers inside one Payment List (first approval).",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "PL-PV/0926/00021",
+                        "description": "Payment List number",
+                        "name": "pl_number",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/approval/payment-lists/second": {
             "get": {
                 "security": [
@@ -1791,7 +2132,7 @@
                         "BearerToken": []
                     }
                 ],
-                "description": "The rows of a Payment List that are not cancelled. pl_number is a query parameter because it contains slashes.",
+                "description": "The payment vouchers of a Payment List that are not cancelled, one row per payment voucher (split rows added up). pl_number is a query parameter because it contains slashes.",
                 "produces": [
                     "application/json"
                 ],
@@ -2612,6 +2953,50 @@
                 },
                 "password": {
                     "type": "string"
+                }
+            }
+        },
+        "controllers.FinanceActionInput": {
+            "type": "object",
+            "required": [
+                "numbers"
+            ],
+            "properties": {
+                "numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "BM/NAG/1226/00012"
+                    ]
+                }
+            }
+        },
+        "controllers.FinanceCancelInput": {
+            "type": "object",
+            "required": [
+                "numbers"
+            ],
+            "properties": {
+                "numbers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "BM/NAG/1226/00012"
+                    ]
+                },
+                "reason": {
+                    "description": "Optional, saved in the approval history with every document cancelled in this request.",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Wrong account, will be made again"
                 }
             }
         },

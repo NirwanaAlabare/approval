@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react'
 // ---------------------------------------------------------------------------
 
 /** Sama dengan ID antrean di backend (ListApprovalKind.ID). */
-export type ApprovalQueueId = 'payment-voucher-list' | 'payment-list-second'
+export type ApprovalQueueId = 'payment-voucher-list' | 'payment-list-first' | 'payment-list-second'
 
 export interface ApprovalQueueDefinition {
   id: ApprovalQueueId
@@ -58,6 +58,26 @@ export const PAYMENT_VOUCHER_LIST_QUEUE: ApprovalQueueDefinition = {
   openedDocumentParameter: 'pvl',
 }
 
+/** Pengganti ap_dev/module/AP/approve-payment-list-first.php. */
+export const PAYMENT_LIST_FIRST_QUEUE: ApprovalQueueDefinition = {
+  id: 'payment-list-first',
+  apiPath: '/approval/payment-lists/first',
+  pagePath: '/approval/payment-list-first',
+  title: 'Payment List',
+  stageLabel: 'First approval',
+  menuName: 'Payment List (First Approval)',
+  heroDescription:
+    'Draft Payment Lists waiting for your first approval. Open one to review its payment vouchers and the account they are paid from, or tick several to approve them in one go.',
+  documentName: 'Payment List',
+  shortName: 'PL',
+  waitingStatusLabel: 'Draft',
+  hasPayingAccount: true,
+  approveConfirmationText:
+    'The status will change to FIRST APPROVED, and the Payment List will wait for second approval. It can still be cancelled until then.',
+  cancelConfirmationText: 'The status will change to Cancel, and its payment vouchers can be added to a new Payment List.',
+  openedDocumentParameter: 'pl',
+}
+
 /** Pengganti ap_dev/module/AP/approve-payment-list-second.php. */
 export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
   id: 'payment-list-second',
@@ -79,7 +99,11 @@ export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
   openedDocumentParameter: 'pl',
 }
 
-export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [PAYMENT_VOUCHER_LIST_QUEUE, PAYMENT_LIST_SECOND_QUEUE]
+export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [
+  PAYMENT_VOUCHER_LIST_QUEUE,
+  PAYMENT_LIST_FIRST_QUEUE,
+  PAYMENT_LIST_SECOND_QUEUE,
+]
 
 /**
  * Approval Costing dan BOM, dan request unlock-nya (Approval Center NDS, features/marketing). Sama dengan kode menunya
@@ -100,11 +124,33 @@ export type PurchasingApprovalId =
   | 'po-non-general-approval-manager'
   | 'po-non-general-approval-director'
 
+/**
+ * Approval Finance tambahan (features/finance): Payment Regular, Payment Voucher AP, Payment Voucher Expense, Bank dan
+ * Petty Cash. Sama dengan kode menunya di backend.
+ */
+export type FinanceApprovalId =
+  | 'payment-regular'
+  | 'payment-voucher-ap-first'
+  | 'payment-voucher-ap-second'
+  | 'payment-voucher-expense'
+  | 'incoming-bank'
+  | 'outgoing-bank'
+  | 'petty-cash-in'
+  | 'petty-cash-out'
+
 /** Semua approval yang punya angka "menunggu" di /approval/overview (menu samping, kartu modul). */
-export type ApprovalOverviewId = ApprovalQueueId | MarketingApprovalId | PurchasingApprovalId
+export type ApprovalOverviewId = ApprovalQueueId | FinanceApprovalId | MarketingApprovalId | PurchasingApprovalId
 
 export const APPROVAL_OVERVIEW_IDS: ApprovalOverviewId[] = [
   ...APPROVAL_QUEUES.map((queue) => queue.id),
+  'payment-regular',
+  'payment-voucher-ap-first',
+  'payment-voucher-ap-second',
+  'payment-voucher-expense',
+  'incoming-bank',
+  'outgoing-bank',
+  'petty-cash-in',
+  'petty-cash-out',
   'costing-approval',
   'bom-approval',
   'costing-unlock',

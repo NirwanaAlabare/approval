@@ -9,6 +9,38 @@ definitions:
     - old_password
     - password
     type: object
+  controllers.FinanceActionInput:
+    properties:
+      numbers:
+        example:
+        - BM/NAG/1226/00012
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - numbers
+    type: object
+  controllers.FinanceCancelInput:
+    properties:
+      numbers:
+        example:
+        - BM/NAG/1226/00012
+        items:
+          type: string
+        maxItems: 200
+        minItems: 1
+        type: array
+      reason:
+        description: Optional, saved in the approval history with every document cancelled
+          in this request.
+        example: Wrong account, will be made again
+        maxLength: 500
+        type: string
+    required:
+    - numbers
+    type: object
   controllers.FtrActionInput:
     properties:
       numbers:
@@ -1096,6 +1128,140 @@ paths:
       summary: Approve, Return to Staff or Cancel Costings.
       tags:
       - Marketing Approval
+  /approval/finance/{kind}:
+    get:
+      description: The documents of one finance approval (kind = its menu code, e.g.
+        incoming-bank) waiting for approval, the one waiting longest first, as the
+        ap_dev page lists them. Needs that menu turned on in User Role.
+      parameters:
+      - description: Menu code of the finance approval
+        example: incoming-bank
+        in: path
+        name: kind
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List the finance documents waiting for approval.
+      tags:
+      - Approval Finance
+  /approval/finance/{kind}/approve:
+    post:
+      description: Approves each document on its own (one transaction each), with
+        the same rules and updates as the ap_dev page, and returns a result per document.
+        Each approved document is added to the approval history (approval database).
+      parameters:
+      - description: Menu code of the finance approval
+        example: incoming-bank
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: Document numbers to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FinanceActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve finance documents.
+      tags:
+      - Approval Finance
+  /approval/finance/{kind}/cancel:
+    post:
+      description: Cancels each document on its own (one transaction each), with the
+        same rules and updates as the ap_dev page, and returns a result per document.
+        Each cancelled document is added to the approval history with the optional
+        reason.
+      parameters:
+      - description: Menu code of the finance approval
+        example: incoming-bank
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: Document numbers to cancel (max 200) and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.FinanceCancelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Cancel finance documents.
+      tags:
+      - Approval Finance
+  /approval/finance/{kind}/detail:
+    get:
+      description: The header facts and lines of one document of a finance approval,
+        like the detail of the ap_dev page. number is a query parameter because it
+        contains slashes.
+      parameters:
+      - description: Menu code of the finance approval
+        example: incoming-bank
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: Document number, as the list gives it
+        example: BM/NAG/1226/00012
+        in: query
+        name: number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: One finance document with its lines.
+      tags:
+      - Approval Finance
   /approval/ftr-cbds:
     get:
       description: SignalBit FTR CBDs with draft rows, the one created longest ago
@@ -1416,6 +1582,112 @@ paths:
       summary: What is waiting for the signed-in user's approval.
       tags:
       - Approvals
+  /approval/payment-lists/first:
+    get:
+      description: SignalBit Payment Lists with status Draft, oldest first, with the
+        account they are paid from. A payment voucher split over several rows (per
+        profit center) counts once. Needs the payment-list-first menu turned on in
+        User Role.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List Payment Lists waiting for first approval.
+      tags:
+      - Approval Payment List First
+  /approval/payment-lists/first/approve:
+    post:
+      description: First approves each Payment List on its own (one transaction each)
+        and returns a result per list. Only Draft lists can be approved; status_pl
+        of their payment vouchers becomes FIRST APPROVED. Each approved list is added
+        to the approval history (approval database).
+      parameters:
+      - description: Payment List numbers to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ListActionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: First approve Payment Lists.
+      tags:
+      - Approval Payment List First
+  /approval/payment-lists/first/cancel:
+    post:
+      description: Cancels each Payment List on its own (one transaction each) and
+        returns a result per list. Draft and FIRST APPROVED lists can be cancelled;
+        their payment vouchers become available for a new Payment List. Each cancelled
+        list is added to the approval history with the optional reason.
+      parameters:
+      - description: Payment List numbers to cancel (max 200) and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ListCancelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Cancel Payment Lists (first approval).
+      tags:
+      - Approval Payment List First
+  /approval/payment-lists/first/details:
+    get:
+      description: The payment vouchers of a Payment List that are not cancelled,
+        one row per payment voucher (split rows added up). pl_number is a query parameter
+        because it contains slashes.
+      parameters:
+      - description: Payment List number
+        example: PL-PV/0926/00021
+        in: query
+        name: pl_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Payment vouchers inside one Payment List (first approval).
+      tags:
+      - Approval Payment List First
   /approval/payment-lists/second:
     get:
       description: SignalBit Payment Lists with status FIRST APPROVED, the one first
@@ -1493,8 +1765,9 @@ paths:
       - Approval Payment List Second
   /approval/payment-lists/second/details:
     get:
-      description: The rows of a Payment List that are not cancelled. pl_number is
-        a query parameter because it contains slashes.
+      description: The payment vouchers of a Payment List that are not cancelled,
+        one row per payment voucher (split rows added up). pl_number is a query parameter
+        because it contains slashes.
       parameters:
       - description: Payment List number
         example: PL-PV/0926/00021

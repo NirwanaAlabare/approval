@@ -8047,3 +8047,97 @@ html[data-page-transition='back']::view-transition-new(page) {
     overflow-wrap: anywhere;
   }
 }
+
+/* ---------- Finance tambahan: Payment Regular, PV AP / Expense, Bank, Petty Cash (bentuk sama dengan antrean FTR) ---------- */
+
+/* Jatuh tempo payment voucher: merah kalau hari ini atau sudah lewat, kuning kalau tinggal seminggu. */
+.fin-due {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fin-due.is-overdue {
+  padding: 2px 8px;
+  color: #ffffff;
+  background: #e24c4c;
+  border-radius: 7px;
+}
+
+.fin-due.is-due-soon {
+  padding: 2px 8px;
+  color: #a35f00;
+  background: #fff1d6;
+  border-radius: 7px;
+}
+
+/* Tabel sebanyak kolomnya (digeser ke samping kalau lebih lebar dari panel): teks pendek satu baris, teks panjang
+   (keterangan) dilipat dengan lebar tetap. */
+.fin-line-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.fin-line-table th,
+.fin-line-table td.is-text {
+  white-space: nowrap;
+}
+
+.fin-line-table .fin-long-text {
+  display: block;
+  width: max-content;
+  min-width: 220px;
+  max-width: 320px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Isi sel mulai dari atas: baris dengan keterangan panjang tidak membuat isi sel lain menggantung di tengah. */
+.fin-line-table td {
+  vertical-align: top;
+}
+
+/* Kotak fakta pendek mengisi celah di samping kotak yang selebar panel (pihak, keterangan panjang). */
+.fin-drawer-facts {
+  grid-auto-flow: row dense;
+}
+
+.fin-summary-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-summary-table tr.is-main th,
+.fin-summary-table tr.is-main td {
+  font-weight: 800;
+  color: #16324a;
+  background: var(--color-blue-tint);
+}
+
+@media (max-width: 600px) {
+  /* Kartu baris diberi jarak dalam seperti kartu voucher PVL (blok detail lain tanpa jarak). */
+  .pvl-detail-body .mkt-detail-block .table-wrapper.is-card.fin-lines-card {
+    padding: 4px 16px;
+  }
+
+  /* Kartu baris: teks panjang turun baris di kanan, label tetap di kiri. */
+  .fin-line-table {
+    width: auto;
+    min-width: 0;
+  }
+
+  .data-table.fin-line-table td.is-text {
+    white-space: normal;
+  }
+
+  .fin-line-table .fin-long-text {
+    display: inline;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .fin-line-table td.is-text .ftr-amount {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
