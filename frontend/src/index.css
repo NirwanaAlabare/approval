@@ -7867,3 +7867,117 @@ html[data-page-transition='back']::view-transition-new(page) {
     display: block;
   }
 }
+
+/* ---------- Purchasing: PO General Manager / Director (bentuk sama dengan General Request) ---------- */
+
+/* Nomor PO dan tanda Rev dalam satu baris. */
+.pvl-card-title > .pog-number-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* "Rev 1": PO yang diajukan ulang setelah Returned (sama dengan NDS). */
+.pog-rev {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #8a4b00;
+  white-space: nowrap;
+  background: #fff1d6;
+  border-radius: 999px;
+}
+
+.drawer-header h2 .pog-rev {
+  margin-left: 10px;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+/* Keterangan di bawah total: jumlah barang dan PPN (seperti di bawah Total NDS). */
+.pog-total-note,
+.pvl-card-amount small.pog-total-note {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* Jejak approval Manager dan Director di atas tabel barang. */
+.gr-approvers.pog-trail {
+  margin: 0 0 16px;
+}
+
+.pog-trail ul {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  margin-top: 0;
+}
+
+.pog-signalbit-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+/* Rincian total di bawah tabel barang: barang, Other Cost, PPN dan Total. */
+.pog-totals {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 12px 16px;
+  background: #f4f7fb;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.pog-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.pog-totals dt,
+.pog-totals dd {
+  margin: 0;
+}
+
+.pog-totals dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  text-align: right;
+}
+
+.pog-totals > .is-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #16324a;
+  border-top: 1px solid var(--color-border);
+}
+
+.pog-totals > .is-total dd {
+  font-weight: 800;
+  color: #16324a;
+}
+
+/* Tablet (panel selebar layar): kolom Request no dan Dept pindah ke bawah nama barang. */
+@media (max-width: 900px) {
+  .data-table.pog-item-table .pog-column-request,
+  .data-table.pog-item-table .pog-column-dept {
+    display: none;
+  }
+}

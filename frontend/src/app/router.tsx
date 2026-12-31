@@ -3,7 +3,13 @@ import { createBrowserRouter } from 'react-router'
 import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing'
-import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL, GENERAL_REQUEST_APPROVAL } from '@/features/purchasing'
+import {
+  FTR_CBD_APPROVAL,
+  FTR_DP_APPROVAL,
+  GENERAL_REQUEST_APPROVAL,
+  PO_GENERAL_DIRECTOR_APPROVAL,
+  PO_GENERAL_MANAGER_APPROVAL,
+} from '@/features/purchasing'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
@@ -15,6 +21,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { MarketingApprovalPage } from '@/pages/MarketingApprovalPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
+import { PoGeneralApprovalPage } from '@/pages/PoGeneralApprovalPage'
 import { PurchasingApprovalPage } from '@/pages/PurchasingApprovalPage'
 import { SignaturePage } from '@/pages/SignaturePage'
 import { UserRolePage } from '@/pages/UserRolePage'
@@ -47,6 +54,14 @@ export const router = createBrowserRouter([
           { path: FTR_CBD_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_CBD_APPROVAL} /> },
           { path: FTR_DP_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_DP_APPROVAL} /> },
           { path: GENERAL_REQUEST_APPROVAL.pagePath, element: <GeneralRequestApprovalPage /> },
+          {
+            path: PO_GENERAL_MANAGER_APPROVAL.pagePath,
+            element: <PoGeneralApprovalPage approval={PO_GENERAL_MANAGER_APPROVAL} />,
+          },
+          {
+            path: PO_GENERAL_DIRECTOR_APPROVAL.pagePath,
+            element: <PoGeneralApprovalPage approval={PO_GENERAL_DIRECTOR_APPROVAL} />,
+          },
           { path: '/settings/user-role', element: <UserRolePage /> },
           {
             // Halaman akun: satu kartu dengan menu Change password / Digital signature

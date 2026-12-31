@@ -260,3 +260,149 @@ export interface GeneralRequestActionResponseFromBackend {
   failed_count: number
   data: { id: number; number: string; success: boolean; message: string }[]
 }
+
+// ---------------------------------------------------------------------------
+// PO General (NDS Purchase Order): approval tahap Manager dan Director.
+// ---------------------------------------------------------------------------
+
+/** Tab halaman approval, sama dengan NDS: Awaiting {tahap} dan My Approval History. */
+export type PoGeneralTab = 'waiting' | 'history'
+
+/** Approve bisa banyak sekaligus; Return satu per satu (sama dengan NDS). */
+export type PoGeneralAction = 'approve' | 'return'
+
+/** Siapa yang approve di satu tahap dan kapan ("YYYY-MM-DD HH:MM:SS", WIB). */
+export interface PoGeneralStageApproval {
+  name: string
+  at: string | null
+}
+
+/** Satu baris PO. */
+export interface PoGeneralItem {
+  id: number
+  name: string
+  code: string | null
+  /** Subgroup barang (kolom Type di NDS). */
+  type: string | null
+  requestNumber: string | null
+  department: string | null
+  qty: number
+  unit: string | null
+  price: number
+}
+
+/** Satu PO General di halaman approval. */
+export interface PoGeneral {
+  id: number
+  number: string
+  /** Tanggal PO, "YYYY-MM-DD". */
+  date: string | null
+  supplier: string
+  /** Departemen General Request baris-barisnya. */
+  departments: string[]
+  expectedDate: string | null
+  /** Status persis NDS: Awaiting Manager, Awaiting Director, Approved, Returned, Cancel, Draft. */
+  status: string
+  currency: string
+  /** Tarif PPN barang dalam persen (0 = tanpa PPN). */
+  ppnRate: number
+  itemsTotal: number
+  /** Other Cost (Discount dan sejenisnya mengurangi). */
+  otherCostTotal: number
+  ppnTotal: number
+  /** Barang + Other Cost + PPN, sama dengan kolom Total NDS. */
+  total: number
+  submittedBy: string
+  submittedByUsername: string | null
+  notes: string | null
+  /** Berapa kali diajukan ulang setelah Returned (Rev di NDS). */
+  revision: number
+  savedInSignalbit: boolean
+  manager: PoGeneralStageApproval | null
+  director: PoGeneralStageApproval | null
+  /** Perubahan terakhir; untuk yang menunggu: sejak kapan menunggu di tahap ini. */
+  updatedAt: string | null
+  items: PoGeneralItem[]
+  tab: PoGeneralTab
+}
+
+export interface PoGeneralApprovalData {
+  waiting: PoGeneral[]
+  history: PoGeneral[]
+  /** Riwayat dibatasi PO terbaru sebanyak ini (NDS: 100). */
+  historyLimit: number
+}
+
+/** Hasil approve / return untuk satu PO. */
+export interface PoGeneralActionResult {
+  id: number
+  number: string
+  succeeded: boolean
+  message: string
+  /** Status baru PO kalau berhasil. */
+  status: string | null
+  /** true kalau approve Director juga menyimpan PO ke Signalbit. */
+  savedInSignalbit: boolean
+}
+
+/** Hasil satu kali menekan Approve atau Return. */
+export interface PoGeneralActionOutcome {
+  action: PoGeneralAction
+  results: PoGeneralActionResult[]
+}
+
+export interface PoGeneralFromBackend {
+  id: number
+  number: string
+  date: string | null
+  supplier: string
+  departments: string[] | null
+  expected_date: string | null
+  status: string
+  currency: string
+  ppn_rate: number
+  items_total: number
+  other_cost_total: number
+  ppn_total: number
+  total: number
+  submitted_by: string
+  submitted_by_username: string | null
+  notes: string | null
+  revision: number
+  saved_in_signalbit: boolean
+  manager: PoGeneralStageApproval | null
+  director: PoGeneralStageApproval | null
+  updated_at: string | null
+  items:
+    | {
+        id: number
+        name: string
+        code: string | null
+        type: string | null
+        request_number: string | null
+        department: string | null
+        qty: number
+        unit: string | null
+        price: number
+      }[]
+    | null
+}
+
+export interface PoGeneralListResponseFromBackend {
+  message: string
+  data: { waiting: PoGeneralFromBackend[] | null; history: PoGeneralFromBackend[] | null; history_limit: number }
+}
+
+export interface PoGeneralActionResponseFromBackend {
+  message: string
+  success_count: number
+  failed_count: number
+  data: {
+    id: number
+    number: string
+    success: boolean
+    message: string
+    status?: string
+    saved_in_signalbit: boolean
+  }[]
+}

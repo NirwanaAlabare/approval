@@ -162,6 +162,33 @@ definitions:
     required:
     - ids
     type: object
+  controllers.PoGeneralApproveInput:
+    properties:
+      ids:
+        example:
+        - 5
+        items:
+          type: integer
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - ids
+    type: object
+  controllers.PoGeneralReturnInput:
+    properties:
+      id:
+        example: 5
+        type: integer
+      reason:
+        description: Optional, saved only in the approval history (NDS has no column
+          for it).
+        example: Please fix the price of row 2
+        maxLength: 500
+        type: string
+    required:
+    - id
+    type: object
   controllers.SaveSignatureInput:
     properties:
       image:
@@ -1563,6 +1590,158 @@ paths:
       summary: Payment vouchers inside one Payment Voucher List.
       tags:
       - Approval Payment Voucher List
+  /approval/po-general/director:
+    get:
+      description: 'Like the NDS page Approval PO General - Director: every PO with
+        status Awaiting Director (already approved by a Manager), and the POs the
+        signed-in user approved as Director (the newest 100). Needs the po-general-approval-director
+        menu turned on in User Role.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List the PO Generals waiting for the Director.
+      tags:
+      - Approval PO General
+  /approval/po-general/director/approve:
+    post:
+      description: 'Approves each PO on its own and returns a result per PO, like
+        NDS: a PO that still waits for the Director becomes Approved with the Director''s
+        id and time. When the NDS switch General Tools > Sinkron Signalbit > PO General
+        is ON, the PO is also written to Signalbit (reqnon, po_header, po_item, other
+        costs, payment terms); if that fails the PO stays Awaiting Director. Each
+        approved PO is added to the approval history.'
+      parameters:
+      - description: Ids of the POs to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PoGeneralApproveInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve PO Generals as Director.
+      tags:
+      - Approval PO General
+  /approval/po-general/director/return:
+    post:
+      description: 'Like NDS, a PO is returned one at a time: its status becomes Returned
+        so its maker can fix it and submit it again. The optional reason is saved
+        in the approval history only.'
+      parameters:
+      - description: Id of the PO to return and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PoGeneralReturnInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Return one PO General as Director.
+      tags:
+      - Approval PO General
+  /approval/po-general/manager:
+    get:
+      description: 'Like the NDS page Approval PO General - Manager: every PO with
+        status Awaiting Manager, and the POs the signed-in user approved as Manager
+        (the newest 100), with their rows, totals and approvals. Needs the po-general-approval-manager
+        menu turned on in User Role.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List the PO Generals waiting for the Manager.
+      tags:
+      - Approval PO General
+  /approval/po-general/manager/approve:
+    post:
+      description: 'Approves each PO on its own (one transaction each) and returns
+        a result per PO, like NDS: a PO that still waits for the Manager goes to Awaiting
+        Director with the Manager''s id and time. Each approved PO is added to the
+        approval history.'
+      parameters:
+      - description: Ids of the POs to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PoGeneralApproveInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve PO Generals as Manager.
+      tags:
+      - Approval PO General
+  /approval/po-general/manager/return:
+    post:
+      description: 'Like NDS, a PO is returned one at a time: its status becomes Returned
+        so its maker can fix it and submit it again. The optional reason is saved
+        in the approval history only.'
+      parameters:
+      - description: Id of the PO to return and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.PoGeneralReturnInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Return one PO General as Manager.
+      tags:
+      - Approval PO General
   /change-password:
     patch:
       description: Change the password of the NDS account (the same password is used

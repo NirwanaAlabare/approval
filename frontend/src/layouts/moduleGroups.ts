@@ -5,6 +5,7 @@ import {
   CalculatorIcon,
   ClipboardCheckIcon,
   FileStackIcon,
+  FileTextIcon,
   LayersIcon,
   PackageIcon,
   PercentIcon,
@@ -26,6 +27,7 @@ import {
 } from '@/features/approval'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing/marketingApprovals'
 import { GENERAL_REQUEST_APPROVAL } from '@/features/purchasing/generalRequests'
+import { PO_GENERAL_DIRECTOR_APPROVAL, PO_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poGeneral'
 import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
 
 type IconComponent = ComponentType<{ size?: number }>
@@ -196,9 +198,9 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     color: '#0f7c8c',
     tint: '#e3f3f5',
     description:
-      'Approvals of the AP module FTRs and the NDS General Requests. Pick a menu to review what is waiting for you.',
+      'Approvals of the AP module FTRs and the NDS General Requests and PO Generals. Pick a menu to review what is waiting for you.',
     searchWords:
-      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier general request permintaan barang gr',
+      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier general request permintaan barang gr po general manager director',
     searchExample: 'CBD',
     sections: [
       {
@@ -227,6 +229,24 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         path: GENERAL_REQUEST_APPROVAL.pagePath,
         searchWords: 'general request gr permintaan barang item department departemen pemohon requester',
         approvalQueueId: GENERAL_REQUEST_APPROVAL.id,
+      },
+      {
+        label: PO_GENERAL_MANAGER_APPROVAL.title,
+        title: PO_GENERAL_MANAGER_APPROVAL.title,
+        description: 'PO Generals waiting for the Manager',
+        icon: FileTextIcon,
+        path: PO_GENERAL_MANAGER_APPROVAL.pagePath,
+        searchWords: 'po general purchase order manager approval supplier',
+        approvalQueueId: PO_GENERAL_MANAGER_APPROVAL.id,
+      },
+      {
+        label: PO_GENERAL_DIRECTOR_APPROVAL.title,
+        title: PO_GENERAL_DIRECTOR_APPROVAL.title,
+        description: 'PO Generals approved by a Manager, waiting for the Director',
+        icon: ShieldCheckIcon,
+        path: PO_GENERAL_DIRECTOR_APPROVAL.pagePath,
+        searchWords: 'po general purchase order director approval supplier signalbit',
+        approvalQueueId: PO_GENERAL_DIRECTOR_APPROVAL.id,
       },
     ],
   },

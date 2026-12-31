@@ -10,6 +10,8 @@ const (
 	HistoryActionUnlock = "unlock"
 	// General Request: one approver rejected the request.
 	HistoryActionReject = "reject"
+	// PO General: the Manager or Director sent the PO back to its maker (Returned).
+	HistoryActionReturn = "return"
 )
 
 // ApprovalHistory is one approve or cancel of one document, for any type of approval

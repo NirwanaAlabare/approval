@@ -1977,6 +1977,220 @@
                 }
             }
         },
+        "/approval/po-general/director": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like the NDS page Approval PO General - Director: every PO with status Awaiting Director (already approved by a Manager), and the POs the signed-in user approved as Director (the newest 100). Needs the po-general-approval-director menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "List the PO Generals waiting for the Director.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-general/director/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each PO on its own and returns a result per PO, like NDS: a PO that still waits for the Director becomes Approved with the Director's id and time. When the NDS switch General Tools \u003e Sinkron Signalbit \u003e PO General is ON, the PO is also written to Signalbit (reqnon, po_header, po_item, other costs, payment terms); if that fails the PO stays Awaiting Director. Each approved PO is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "Approve PO Generals as Director.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoGeneralApproveInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-general/director/return": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like NDS, a PO is returned one at a time: its status becomes Returned so its maker can fix it and submit it again. The optional reason is saved in the approval history only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "Return one PO General as Director.",
+                "parameters": [
+                    {
+                        "description": "Id of the PO to return and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoGeneralReturnInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-general/manager": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like the NDS page Approval PO General - Manager: every PO with status Awaiting Manager, and the POs the signed-in user approved as Manager (the newest 100), with their rows, totals and approvals. Needs the po-general-approval-manager menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "List the PO Generals waiting for the Manager.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-general/manager/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each PO on its own (one transaction each) and returns a result per PO, like NDS: a PO that still waits for the Manager goes to Awaiting Director with the Manager's id and time. Each approved PO is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "Approve PO Generals as Manager.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoGeneralApproveInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-general/manager/return": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like NDS, a PO is returned one at a time: its status becomes Returned so its maker can fix it and submit it again. The optional reason is saved in the approval history only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO General"
+                ],
+                "summary": "Return one PO General as Manager.",
+                "parameters": [
+                    {
+                        "description": "Id of the PO to return and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoGeneralReturnInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/change-password": {
             "patch": {
                 "security": [
@@ -2352,6 +2566,43 @@
                     "example": [
                         12
                     ]
+                }
+            }
+        },
+        "controllers.PoGeneralApproveInput": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        5
+                    ]
+                }
+            }
+        },
+        "controllers.PoGeneralReturnInput": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "reason": {
+                    "description": "Optional, saved only in the approval history (NDS has no column for it).",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Please fix the price of row 2"
                 }
             }
         },

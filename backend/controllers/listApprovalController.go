@@ -235,6 +235,23 @@ func GetApprovalOverview(c *gin.Context) {
 			"waiting_count": len(since), "payment_voucher_count": 0, "waiting_since_dates": since,
 		}}
 	}
+	// PO General Manager and Director (NDS Purchase Order): the POs waiting for the stage and since when each waits
+	// (last change: submitted or approved by the Manager).
+	for _, stage := range models.PoGeneralStages {
+		if !slices.Contains(menus, stage.MenuCode) {
+			queues[stage.MenuCode] = gin.H{"has_access": false}
+			continue
+		}
+		since, err := models.PoGeneralWaitingSince(marketingDB, stage)
+		if err != nil {
+			log.Printf("counting the PO Generals waiting for the %s failed: %v", stage.Name, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
+		queues[stage.MenuCode] = gin.H{"has_access": true, "summary": gin.H{
+			"waiting_count": len(since), "payment_voucher_count": 0, "waiting_since_dates": since,
+		}}
+	}
 	// Costing and BOM (NDS Approval Center): the number waiting for approval and since when each waits
 	// (last saved), for the late and new counts.
 	for _, kind := range models.MarketingApprovalKinds {

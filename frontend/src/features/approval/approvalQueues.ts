@@ -87,8 +87,16 @@ export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [PAYMENT_VOUCHER_LIST_
  */
 export type MarketingApprovalId = 'costing-approval' | 'bom-approval' | 'costing-unlock' | 'bom-unlock'
 
-/** Approval Purchasing (features/purchasing): FTR dan General Request. Sama dengan kode menunya di backend. */
-export type PurchasingApprovalId = 'ftr-cbd-approval' | 'ftr-dp-approval' | 'general-request-approval'
+/**
+ * Approval Purchasing (features/purchasing): FTR, General Request, PO General. Sama dengan kode menunya di
+ * backend.
+ */
+export type PurchasingApprovalId =
+  | 'ftr-cbd-approval'
+  | 'ftr-dp-approval'
+  | 'general-request-approval'
+  | 'po-general-approval-manager'
+  | 'po-general-approval-director'
 
 /** Semua approval yang punya angka "menunggu" di /approval/overview (menu samping, kartu modul). */
 export type ApprovalOverviewId = ApprovalQueueId | MarketingApprovalId | PurchasingApprovalId
@@ -102,6 +110,8 @@ export const APPROVAL_OVERVIEW_IDS: ApprovalOverviewId[] = [
   'ftr-cbd-approval',
   'ftr-dp-approval',
   'general-request-approval',
+  'po-general-approval-manager',
+  'po-general-approval-director',
 ]
 
 /** Antrean yang sedang dibuka. Dipasang oleh ApprovalQueueBoard untuk semua komponen di dalamnya. */

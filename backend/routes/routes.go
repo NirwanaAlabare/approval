@@ -113,6 +113,19 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	generalRequestApproval.POST("/approve", controllers.ApproveGeneralRequests)
 	generalRequestApproval.POST("/reject", controllers.RejectGeneralRequest)
 
+	// PO General (NDS Purchase Order): one page per stage, each with its own menu.
+	poGeneralManager := auth.Group("/approval/po-general/manager")
+	poGeneralManager.Use(middlewares.RequireMenuAccess(models.PoGeneralManagerStage.MenuCode))
+	poGeneralManager.GET("", controllers.ListPoGeneralManagerApprovals)
+	poGeneralManager.POST("/approve", controllers.ApprovePoGeneralsAsManager)
+	poGeneralManager.POST("/return", controllers.ReturnPoGeneralAsManager)
+
+	poGeneralDirector := auth.Group("/approval/po-general/director")
+	poGeneralDirector.Use(middlewares.RequireMenuAccess(models.PoGeneralDirectorStage.MenuCode))
+	poGeneralDirector.GET("", controllers.ListPoGeneralDirectorApprovals)
+	poGeneralDirector.POST("/approve", controllers.ApprovePoGeneralsAsDirector)
+	poGeneralDirector.POST("/return", controllers.ReturnPoGeneralAsDirector)
+
 	// Side menu counts: open to every signed-in user, answers has_access false per approval
 	// instead of 403 for users without that menu.
 	auth.GET("/approval/overview", controllers.GetApprovalOverview)
