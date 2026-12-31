@@ -1,7 +1,8 @@
 import { createBrowserRouter } from 'react-router'
 
-import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
+import { PAYMENT_LIST_FIRST_QUEUE, PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
+import { FINANCE_APPROVALS } from '@/features/finance'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing'
 import {
   FTR_CBD_APPROVAL,
@@ -14,10 +15,12 @@ import {
 } from '@/features/purchasing'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
+import { ApprovalPaymentListFirstPage } from '@/pages/ApprovalPaymentListFirstPage'
 import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
 import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherListPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { FinanceApprovalPage } from '@/pages/FinanceApprovalPage'
 import { GeneralRequestApprovalPage } from '@/pages/GeneralRequestApprovalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MarketingApprovalPage } from '@/pages/MarketingApprovalPage'
@@ -49,7 +52,12 @@ export const router = createBrowserRouter([
           { path: '/', element: <DashboardPage /> },
           { path: '/modules/:groupId', element: <ModuleGroupPage /> },
           { path: PAYMENT_VOUCHER_LIST_QUEUE.pagePath, element: <ApprovalPaymentVoucherListPage /> },
+          { path: PAYMENT_LIST_FIRST_QUEUE.pagePath, element: <ApprovalPaymentListFirstPage /> },
           { path: PAYMENT_LIST_SECOND_QUEUE.pagePath, element: <ApprovalPaymentListSecondPage /> },
+          ...FINANCE_APPROVALS.map((approval) => ({
+            path: approval.pagePath,
+            element: <FinanceApprovalPage approval={approval} />,
+          })),
           { path: COSTING_APPROVAL.pagePath, element: <MarketingApprovalPage approval={COSTING_APPROVAL} /> },
           { path: BOM_APPROVAL.pagePath, element: <MarketingApprovalPage approval={BOM_APPROVAL} /> },
           { path: COSTING_UNLOCK.pagePath, element: <MarketingApprovalPage approval={COSTING_UNLOCK} /> },

@@ -426,3 +426,88 @@ export function PackageIcon(properties: IconProperties) {
     </IconFrame>
   )
 }
+
+/** Daftar dengan centang (Payment List first approval). */
+export function ListChecksIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="m3 7 2 2 4-4" />
+      <path d="m3 17 2 2 4-4" />
+      <path d="M13 6h8" />
+      <path d="M13 12h8" />
+      <path d="M13 18h8" />
+    </IconFrame>
+  )
+}
+
+/** Kuitansi (Payment Voucher). */
+export function ReceiptIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+      <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+      <path d="M12 17.5v-11" />
+    </IconFrame>
+  )
+}
+
+/** Kartu pembayaran (Payment Regular). */
+export function CreditCardIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+      <path d="M6 15h4" />
+    </IconFrame>
+  )
+}
+
+/** Bank dengan panah masuk (Incoming Bank). */
+export function BankInIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M3 21h18" />
+      <path d="M5 21v-8M9 21v-8M15 21v-8M19 21v-8" />
+      <path d="M12 2v7" />
+      <path d="m8.5 5.5 3.5 3.5 3.5-3.5" />
+    </IconFrame>
+  )
+}
+
+/** Bank dengan panah keluar (Outgoing Bank). */
+export function BankOutIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <path d="M3 21h18" />
+      <path d="M5 21v-8M9 21v-8M15 21v-8M19 21v-8" />
+      <path d="M12 9V2" />
+      <path d="m8.5 5.5 3.5-3.5 3.5 3.5" />
+    </IconFrame>
+  )
+}
+
+/** Tumpukan koin dengan panah masuk (Petty Cash In). */
+export function CoinsInIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <ellipse cx="9" cy="7" rx="6" ry="3" />
+      <path d="M3 7v5c0 1.66 2.69 3 6 3s6-1.34 6-3V7" />
+      <path d="M3 12v5c0 1.66 2.69 3 6 3 1.3 0 2.5-.2 3.5-.6" />
+      <path d="M19 13v8" />
+      <path d="m16 18 3 3 3-3" />
+    </IconFrame>
+  )
+}
+
+/** Tumpukan koin dengan panah keluar (Petty Cash Out). */
+export function CoinsOutIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <ellipse cx="9" cy="7" rx="6" ry="3" />
+      <path d="M3 7v5c0 1.66 2.69 3 6 3s6-1.34 6-3V7" />
+      <path d="M3 12v5c0 1.66 2.69 3 6 3 1.3 0 2.5-.2 3.5-.6" />
+      <path d="M19 21v-8" />
+      <path d="m16 16 3-3 3 3" />
+    </IconFrame>
+  )
+}

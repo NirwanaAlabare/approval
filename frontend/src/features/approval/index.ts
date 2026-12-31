@@ -3,9 +3,11 @@
 
 export {
   APPROVAL_QUEUES,
+  PAYMENT_LIST_FIRST_QUEUE,
   PAYMENT_LIST_SECOND_QUEUE,
   PAYMENT_VOUCHER_LIST_QUEUE,
   type ApprovalOverviewId,
+  type FinanceApprovalId,
   type ApprovalQueueDefinition,
   type ApprovalQueueId,
   type MarketingApprovalId,

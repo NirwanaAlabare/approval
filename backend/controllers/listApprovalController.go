@@ -99,6 +99,63 @@ func CancelPaymentVoucherLists(c *gin.Context) {
 }
 
 // ---------------------------------------------------------------------------
+// Payment List (PL), first approval: Draft -> FIRST APPROVED.
+// ---------------------------------------------------------------------------
+
+// ListPaymentListsForFirstApproval godoc
+// @Summary List Payment Lists waiting for first approval.
+// @Description SignalBit Payment Lists with status Draft, oldest first, with the account they are paid from. A payment voucher split over several rows (per profit center) counts once. Needs the payment-list-first menu turned on in User Role.
+// @Tags Approval Payment List First
+// @Security BearerToken
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 403 {object} map[string]interface{}
+// @Router /approval/payment-lists/first [get]
+func ListPaymentListsForFirstApproval(c *gin.Context) {
+	listWaitingForApproval(c, models.PaymentListFirstApproval)
+}
+
+// GetPaymentVouchersOfPaymentListForFirstApproval godoc
+// @Summary Payment vouchers inside one Payment List (first approval).
+// @Description The payment vouchers of a Payment List that are not cancelled, one row per payment voucher (split rows added up). pl_number is a query parameter because it contains slashes.
+// @Tags Approval Payment List First
+// @Security BearerToken
+// @Param pl_number query string true "Payment List number" example(PL-PV/0926/00021)
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 404 {object} map[string]interface{}
+// @Router /approval/payment-lists/first/details [get]
+func GetPaymentVouchersOfPaymentListForFirstApproval(c *gin.Context) {
+	getPaymentVouchersInList(c, models.PaymentListFirstApproval)
+}
+
+// FirstApprovePaymentLists godoc
+// @Summary First approve Payment Lists.
+// @Description First approves each Payment List on its own (one transaction each) and returns a result per list. Only Draft lists can be approved; status_pl of their payment vouchers becomes FIRST APPROVED. Each approved list is added to the approval history (approval database).
+// @Tags Approval Payment List First
+// @Security BearerToken
+// @Param Body body ListActionInput true "Payment List numbers to approve (max 200)"
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Router /approval/payment-lists/first/approve [post]
+func FirstApprovePaymentLists(c *gin.Context) {
+	runForEachList(c, models.PaymentListFirstApproval, models.HistoryActionApprove)
+}
+
+// CancelPaymentListsInFirstApproval godoc
+// @Summary Cancel Payment Lists (first approval).
+// @Description Cancels each Payment List on its own (one transaction each) and returns a result per list. Draft and FIRST APPROVED lists can be cancelled; their payment vouchers become available for a new Payment List. Each cancelled list is added to the approval history with the optional reason.
+// @Tags Approval Payment List First
+// @Security BearerToken
+// @Param Body body ListCancelInput true "Payment List numbers to cancel (max 200) and an optional reason"
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Router /approval/payment-lists/first/cancel [post]
+func CancelPaymentListsInFirstApproval(c *gin.Context) {
+	runForEachList(c, models.PaymentListFirstApproval, models.HistoryActionCancel)
+}
+
+// ---------------------------------------------------------------------------
 // Payment List (PL), second approval: FIRST APPROVED -> SECOND APPROVED.
 // ---------------------------------------------------------------------------
 
@@ -117,7 +174,7 @@ func ListPaymentListsForSecondApproval(c *gin.Context) {
 
 // GetPaymentVouchersOfPaymentList godoc
 // @Summary Payment vouchers inside one Payment List.
-// @Description The rows of a Payment List that are not cancelled. pl_number is a query parameter because it contains slashes.
+// @Description The payment vouchers of a Payment List that are not cancelled, one row per payment voucher (split rows added up). pl_number is a query parameter because it contains slashes.
 // @Tags Approval Payment List Second
 // @Security BearerToken
 // @Param pl_number query string true "Payment List number" example(PL-PV/0926/00021)
@@ -204,6 +261,22 @@ func GetApprovalOverview(c *gin.Context) {
 			return
 		}
 		queues[kind.ID] = gin.H{"has_access": true, "summary": overview}
+	}
+	// The other Finance approvals: the documents waiting and since when each waits.
+	for _, kind := range models.FinanceApprovalKinds {
+		if !slices.Contains(menus, kind.MenuCode) {
+			queues[kind.MenuCode] = gin.H{"has_access": false}
+			continue
+		}
+		since, err := kind.WaitingSinceDates(signalBitDB)
+		if err != nil {
+			log.Printf("reading the %s overview failed: %v", kind.MenuCode, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
+		queues[kind.MenuCode] = gin.H{"has_access": true, "summary": gin.H{
+			"waiting_count": len(since), "payment_voucher_count": 0, "waiting_since_dates": since,
+		}}
 	}
 	// FTR CBD and FTR DP (Purchasing): the number of FTRs waiting and since when each waits (created).
 	for _, kind := range models.FtrApprovalKinds {
