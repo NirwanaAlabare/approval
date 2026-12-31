@@ -4,7 +4,8 @@ rem  deploy.bat - jalankan aplikasi approval otomatis di komputer Windows ini (P
 rem  PHP di XAMPP. Hanya untuk komputer yang menjalankannya: dev (go run / npm run dev) tidak terpengaruh,
 rem  dan kode backend maupun frontend tidak diubah.
 rem
-rem  Sebelumnya: isi backend\.env, lalu jalankan npm ci sekali di folder frontend.
+rem  Sebelumnya: jalankan npm ci sekali di folder frontend. backend\.env dibuat dari .env.example kalau belum
+rem  ada (API_SECRET diisi otomatis); bagian DATABASE diisi sendiri.
 rem  Klik dua kali file ini (Windows akan minta izin Administrator). Yang dikerjakan:
 rem    1. build frontend dengan alamat /approval
 rem    2. build backend dan program service ke local-service\release, halaman frontend ke release\web
@@ -33,10 +34,16 @@ if errorlevel 1 (
 )
 cd /d "%HERE%"
 
-if not exist "%PROJECT%\backend\.env" (
-  echo backend\.env belum ada. Salin backend\.env.example menjadi backend\.env lalu isi dulu.
+rem backend\.env: dibuat dari .env.example kalau belum ada, dan API_SECRET diisi otomatis kalau masih kosong
+rem atau masih teks contoh. API_SECRET yang sudah terisi benar tidak pernah diganti.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%\ensure-env.ps1" -BackendDir "%PROJECT%\backend"
+if errorlevel 2 (
+  echo.
+  echo Isi dulu bagian DATABASE di backend\.env ^(Notepad sudah dibuka^), simpan, lalu jalankan deploy.bat lagi.
+  start "" notepad "%PROJECT%\backend\.env"
   goto failed
 )
+if errorlevel 1 goto failed
 
 echo.
 echo [1/4] Build frontend (alamat %BASE%)...
