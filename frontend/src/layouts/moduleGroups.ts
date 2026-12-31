@@ -28,6 +28,7 @@ import {
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing/marketingApprovals'
 import { GENERAL_REQUEST_APPROVAL } from '@/features/purchasing/generalRequests'
 import { PO_GENERAL_DIRECTOR_APPROVAL, PO_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poGeneral'
+import { PO_NON_GENERAL_DIRECTOR_APPROVAL, PO_NON_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poNonGeneral'
 import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
 
 type IconComponent = ComponentType<{ size?: number }>
@@ -198,9 +199,9 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     color: '#0f7c8c',
     tint: '#e3f3f5',
     description:
-      'Approvals of the AP module FTRs and the NDS General Requests and PO Generals. Pick a menu to review what is waiting for you.',
+      'Approvals of the AP module FTRs and the NDS General Requests, PO Generals and PO Non Generals. Pick a menu to review what is waiting for you.',
     searchWords:
-      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier general request permintaan barang gr po general manager director',
+      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier general request permintaan barang gr po general manager director po non general production produksi worksheet ws style fabric unlock',
     searchExample: 'CBD',
     sections: [
       {
@@ -247,6 +248,24 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         path: PO_GENERAL_DIRECTOR_APPROVAL.pagePath,
         searchWords: 'po general purchase order director approval supplier signalbit',
         approvalQueueId: PO_GENERAL_DIRECTOR_APPROVAL.id,
+      },
+      {
+        label: PO_NON_GENERAL_MANAGER_APPROVAL.title,
+        title: PO_NON_GENERAL_MANAGER_APPROVAL.title,
+        description: 'Production POs waiting for the Manager, and unlock requests',
+        icon: LayersIcon,
+        path: PO_NON_GENERAL_MANAGER_APPROVAL.pagePath,
+        searchWords: 'po non general purchase order production worksheet ws style manager approval unlock supplier',
+        approvalQueueId: PO_NON_GENERAL_MANAGER_APPROVAL.id,
+      },
+      {
+        label: PO_NON_GENERAL_DIRECTOR_APPROVAL.title,
+        title: PO_NON_GENERAL_DIRECTOR_APPROVAL.title,
+        description: 'Production POs approved by a Manager, waiting for the Director',
+        icon: FileStackIcon,
+        path: PO_NON_GENERAL_DIRECTOR_APPROVAL.pagePath,
+        searchWords: 'po non general purchase order production worksheet ws style director approval supplier signalbit',
+        approvalQueueId: PO_NON_GENERAL_DIRECTOR_APPROVAL.id,
       },
     ],
   },

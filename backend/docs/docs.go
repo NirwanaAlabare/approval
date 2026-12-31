@@ -2202,6 +2202,257 @@ const docTemplate = `{
                 }
             }
         },
+        "/approval/po-non-general/director": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like the NDS page PO Non General - Approval Director: every PO waiting for the Director (approved by a Manager), and the newest 100 Approved and Cancelled POs with their totals. Needs the po-non-general-approval-director menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "List the PO Non General approval page of the Director.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/director/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each PO on its own and returns a result per PO, like NDS: a PO that still waits for the Director becomes Approved with the Director's id and time, and a line in process_logs. When the NDS switch General Tools \u003e Sinkron Signalbit \u003e PO Non General is ON, the PO is also sent to Signalbit (po_header, po_item, other costs; updated in place when it was sent before); if that fails, nothing changes. Each approved PO is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "Approve PO Non General as Director.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to approve (max 100)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoNonGeneralDecideInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/director/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each PO that still waits for the Director, like NDS (see the Manager cancel). The optional reason is saved in the approval history only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "Cancel PO Non General as Director.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to cancel (max 100) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoNonGeneralCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/manager": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like the NDS page PO Non General - Approval Manager: every PO waiting for the Manager, the Approved POs with a waiting Request Unlock (when NDS has the unlock_po table), and the newest 100 Approved and Cancelled POs with their totals, each with rows, other costs, totals and history. Needs the po-non-general-approval-manager menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "List the PO Non General approval page of the Manager.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/manager/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each PO on its own (one transaction each) and returns a result per PO, like NDS: a PO that still waits for the Manager gets the Manager's id and time (so it waits for the Director) and a line in process_logs. Each approved PO is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "Approve PO Non General as Manager.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to approve (max 100)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoNonGeneralDecideInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/manager/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Cancels each PO that still waits for the Manager, like NDS: status cancel and a line in process_logs; a PO whose goods the warehouse started receiving is not cancelled. A PO already in Signalbit gets its rows cancelled there too. The optional reason is saved in the approval history only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "Cancel PO Non General as Manager.",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to cancel (max 100) and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoNonGeneralCancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/po-non-general/manager/unlock": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like NDS, the Manager decides a waiting Request Unlock of an Approved PO: the request is closed, the PO goes back to its maker (Return to Staff) with its approvals removed and its revision number up, and a line goes to process_logs with the reason of the request. In Signalbit the PO goes back to Waiting. Not possible when the warehouse received goods of the PO, or when NDS has no unlock_po table.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval PO Non General"
+                ],
+                "summary": "Unlock Approved PO Non General (Request Unlock).",
+                "parameters": [
+                    {
+                        "description": "Ids of the POs to unlock (max 100)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.PoNonGeneralDecideInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/change-password": {
             "patch": {
                 "security": [
@@ -2614,6 +2865,50 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 500,
                     "example": "Please fix the price of row 2"
+                }
+            }
+        },
+        "controllers.PoNonGeneralCancelInput": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        12
+                    ]
+                },
+                "reason": {
+                    "description": "Optional, saved only in the approval history (NDS sends no note with a Cancel).",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Supplier cannot deliver"
+                }
+            }
+        },
+        "controllers.PoNonGeneralDecideInput": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        12
+                    ]
                 }
             }
         },

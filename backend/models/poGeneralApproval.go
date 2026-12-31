@@ -482,15 +482,7 @@ func DecidePoGeneral(ndsDB, usersDB, signalBitDB *gorm.DB, decision PoGeneralDec
 // poGeneralSignalbitSyncOn reads the NDS switch General Tools > Sinkron Signalbit > PO General
 // (nds.sinkron_signalbit, key purchasing.po-general). Never changed, or no table yet = its start value, OFF.
 func poGeneralSignalbitSyncOn(ndsDB *gorm.DB) (bool, error) {
-	if !ndsDB.Migrator().HasTable("sinkron_signalbit") {
-		return false, nil
-	}
-	var isOn []string
-	if err := ndsDB.Raw(`SELECT COALESCE(is_on, '') FROM sinkron_signalbit WHERE fitur = ? LIMIT 1`,
-		"purchasing.po-general").Scan(&isOn).Error; err != nil {
-		return false, err
-	}
-	return len(isOn) > 0 && strings.ToUpper(isOn[0]) == "Y", nil
+	return ndsSignalbitSyncOn(ndsDB, "purchasing.po-general")
 }
 
 // Fixed values of a general PO in Signalbit (PoGeneralSbSync).

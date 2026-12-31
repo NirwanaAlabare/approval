@@ -9,6 +9,8 @@ import {
   GENERAL_REQUEST_APPROVAL,
   PO_GENERAL_DIRECTOR_APPROVAL,
   PO_GENERAL_MANAGER_APPROVAL,
+  PO_NON_GENERAL_DIRECTOR_APPROVAL,
+  PO_NON_GENERAL_MANAGER_APPROVAL,
 } from '@/features/purchasing'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
@@ -22,6 +24,7 @@ import { MarketingApprovalPage } from '@/pages/MarketingApprovalPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
 import { PageNotFound } from '@/pages/PageNotFound'
 import { PoGeneralApprovalPage } from '@/pages/PoGeneralApprovalPage'
+import { PoNonGeneralApprovalPage } from '@/pages/PoNonGeneralApprovalPage'
 import { PurchasingApprovalPage } from '@/pages/PurchasingApprovalPage'
 import { SignaturePage } from '@/pages/SignaturePage'
 import { UserRolePage } from '@/pages/UserRolePage'
@@ -61,6 +64,14 @@ export const router = createBrowserRouter([
           {
             path: PO_GENERAL_DIRECTOR_APPROVAL.pagePath,
             element: <PoGeneralApprovalPage approval={PO_GENERAL_DIRECTOR_APPROVAL} />,
+          },
+          {
+            path: PO_NON_GENERAL_MANAGER_APPROVAL.pagePath,
+            element: <PoNonGeneralApprovalPage approval={PO_NON_GENERAL_MANAGER_APPROVAL} />,
+          },
+          {
+            path: PO_NON_GENERAL_DIRECTOR_APPROVAL.pagePath,
+            element: <PoNonGeneralApprovalPage approval={PO_NON_GENERAL_DIRECTOR_APPROVAL} />,
           },
           { path: '/settings/user-role', element: <UserRolePage /> },
           {
