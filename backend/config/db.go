@@ -20,8 +20,7 @@ type Connections struct {
 	// Marketing is the database of the NDS Marketing module (costings, bom, process_logs), named nds. The NDS
 	// Purchasing General Request tables are in it too.
 	Marketing *gorm.DB
-	// HRIS has the departments and sub departments (department_all) that General Requests point to.
-	HRIS *gorm.DB
+	Tess      *gorm.DB
 }
 
 func ConnectDatabases() Connections {
@@ -34,20 +33,20 @@ func ConnectDatabases() Connections {
 	nds := openMySQLConnection(env, "_NDS", "root", "", "127.0.0.1", "3306", "laravel_nds")
 	signalBit := openMySQLConnection(env, "_SIGNALBIT", "root", "", "127.0.0.1", "3306", "signalbit_bk_sep26")
 	marketing := openMySQLConnection(env, "_MARKETING", "root", "", "127.0.0.1", "3306", "nds")
-	hris := openMySQLConnection(env, "_HRIS", "root", "", "127.0.0.1", "3306", "hris_nag")
+	tess := openMySQLConnection(env, "_TESS", "root", "", "127.0.0.1", "3306", "baru_tess")
 
 	return Connections{
 		Primary:   primary,
 		NDS:       nds,
 		SignalBit: signalBit,
 		Marketing: marketing,
-		HRIS:      hris,
+		Tess:      tess,
 	}
 }
 
 func (c Connections) Close() {
 	for name, db := range map[string]*gorm.DB{
-		"primary": c.Primary, "NDS": c.NDS, "SignalBit": c.SignalBit, "Marketing": c.Marketing, "HRIS": c.HRIS,
+		"primary": c.Primary, "NDS": c.NDS, "SignalBit": c.SignalBit, "Marketing": c.Marketing, "Tess": c.Tess,
 	} {
 		if db == nil {
 			continue

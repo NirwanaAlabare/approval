@@ -21,6 +21,8 @@ interface ModuleTileProperties {
   counts?: ModuleCounts | null
   /** Urutan kotak di grid, untuk animasi muncul bergantian. */
   index: number
+    /** Gambar watermark kartu; kalau kosong pakai nds-mark. */
+  watermark?: string
 }
 
 /**
@@ -31,7 +33,7 @@ interface ModuleTileProperties {
  * menu tanpa angka (misalnya Settings) bertuliskan "Open".
  * Dipakai kartu grup di halaman Modules dan kotak menu di halaman grup.
  */
-export function ModuleTile({ to, icon: Icon, color, tint, title, tag, subtitle, counts, index }: ModuleTileProperties) {
+export function ModuleTile({ to, icon: Icon, color, tint, title, tag, subtitle, counts, index, watermark }: ModuleTileProperties) {
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null)
   const tileStyle = { '--module-color': color, '--module-tint': tint, '--tile-index': index } as CSSProperties
   const hasCounts = counts !== undefined
@@ -54,7 +56,7 @@ export function ModuleTile({ to, icon: Icon, color, tint, title, tag, subtitle, 
       onPointerDown={startRipple}
       onClick={() => setPageTransitionDirection('forward')}
     >
-      <img className="module-card-watermark" src={ndsMark} alt="" />
+      <img className="module-card-watermark" src={watermark ?? ndsMark} alt="" />
       <span className="module-card-icon">
         <Icon size={22} />
       </span>

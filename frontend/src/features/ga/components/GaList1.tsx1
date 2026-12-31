@@ -1,0 +1,280 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+import { BackLink } from '@/components/BackLink'
+import { useAuthentication } from '@/features/auth'
+import { formatDate } from '@/features/approval/formatters'
+import { getReadableErrorMessage } from '@/lib/getReadableErrorMessage'
+import { useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
+
+import { approveGa, cancelGa, fetchGaDetail, fetchGaFoto, fetchGaList } from '../api/gaApi'
+import { namaOf, rupiah } from '../formatters'
+import type { Ga, GaDetail } from '../types'
+import './GaList.css'
+
+type Action = 'approve' | 'cancel'
+type Tab = 'waiting' | 'approved' | 'cancelled'
+
+const TABS: { key: Tab; label: string; statuses: string[] }[] = [
+  { key: 'waiting', label: 'Awaiting Approval', statuses: ['DITANDATANGANI'] },
+  { key: 'approved', label: 'Approved', statuses: ['APPROVED', 'SELESAI'] },
+  { key: 'cancelled', label: 'Cancelled', statuses: ['DITOLAK'] },
+]
+
+const posisiOf = (row: Ga) =>
+  row.status === 'DITOLAK' ? 'Cancelled' : row.posisi ? `Waiting ${row.posisi}` : 'Fully approved'
+
+export function GaList() {
+  const { isAdmin } = useAuthentication()
+  const isDesktop = useMatchesMediaQuery('(min-width: 1024px)')
+  const [rows, setRows] = useState<Ga[] | null>(null)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState<Tab>('waiting')
+  const [search, setSearch] = useState('')
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [opened, setOpened] = useState<Ga | null>(null)
+  const [isRunning, setIsRunning] = useState(false)
+
+  const load = () =>
+    fetchGaList()
+      .then(setRows)
+      .catch((failure) => setError(getReadableErrorMessage(failure)))
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  const rowsOf = (key: Tab) => {
+    const { statuses } = TABS.find((item) => item.key === key)!
+    return (rows ?? []).filter((row) => statuses.includes(row.status ?? ''))
+  }
+  const words = search.trim().toLowerCase()
+  const shown = rowsOf(tab).filter((row) =>
+    [row.no_form, row.nama, row.kartu, row.tujuan].join(' ').toLowerCase().includes(words),
+  )
+  const canSelect = isAdmin && tab === 'waiting'
+  const selected = canSelect ? shown.filter((row) => selectedIds.includes(row.id)) : []
+
+  const toggle = (id: number) =>
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
+
+  async function run(action: Action, targets: Ga[]) {
+    const verb = action === 'approve' ? 'Approve' : 'Cancel'
+    const names = targets.map((row) => `${row.no_form} - ${namaOf(row)}`).join(', ')
+    if (!window.confirm(`${verb} ${targets.length} GA?\n${names}`)) return
+
+    setIsRunning(true)
+    setError('')
+    try {
+      for (const row of targets) await (action === 'approve' ? approveGa : cancelGa)(row.id)
+      setSelectedIds([])
+      setOpened(null)
+    } catch (failure) {
+      setError(getReadableErrorMessage(failure))
+      setOpened(null)
+    }
+    await load()
+    setIsRunning(false)
+  }
+
+  const actions = (targets: Ga[]) => (
+    <>
+      <button type="button" className="gad-button is-cancel" disabled={isRunning || !targets.length} onClick={() => run('cancel', targets)}>
+        Cancel
+      </button>
+      <button type="button" className="gad-button is-approve" disabled={isRunning || !targets.length} onClick={() => run('approve', targets)}>
+        Approve
+      </button>
+    </>
+  )
+
+  const checkbox = (row: Ga) => (
+    <input
+      type="checkbox"
+      aria-label={`Select ${row.no_form}`}
+      checked={selectedIds.includes(row.id)}
+      onClick={(event) => event.stopPropagation()}
+      onChange={() => toggle(row.id)}
+    />
+  )
+
+  return (
+    <>
+      <BackLink to="/modules/ga-asset" />
+      <section className={isDesktop ? 'gad' : 'gam'}>
+        <h1>Approval GA</h1>
+
+        <div className={isDesktop ? 'gad-tabs' : 'gam-tabs is-boxed'}>
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              className={`is-${key}${tab === key ? ' is-active' : ''}`}
+              onClick={() => {
+                setTab(key)
+                setSelectedIds([])
+              }}
+            >
+              {label} <span>{rowsOf(key).length}</span>
+            </button>
+          ))}
+        </div>
+
+        <label className="search-box queue-search">
+          <input type="search" placeholder="Search name, form, purpose" aria-label="Search GA" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+
+        {canSelect && <div className="gad-actions">{actions(selected)}</div>}
+        {error && <p className="alert alert-error">{error}</p>}
+        {!shown.length && !error && <p className="gam-empty">{rows === null ? 'Loading…' : 'No data.'}</p>}
+
+        {shown.length > 0 && isDesktop && (
+          <div className="gad-scroll">
+            <table className="gad-table">
+              <thead>
+                <tr>
+                  {canSelect && <th />}
+                  <th>Date</th>
+                  <th>No Form</th>
+                  <th>Name</th>
+                  <th>Purpose</th>
+                  <th>Status</th>
+                  <th>Total</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row) => (
+                  <tr key={row.id}>
+                    {canSelect && <td>{checkbox(row)}</td>}
+                    <td>{formatDate(row.tanggal)}</td>
+                    <td>{row.no_form}</td>
+                    <td>
+                      <b>{namaOf(row)}</b>
+                      {row.kartu && <small className="gad-kartu">{row.kartu}</small>}
+                    </td>
+                    <td>{row.tujuan}</td>
+                    <td>{posisiOf(row)}</td>
+                    <td>{rupiah(row.total)}</td>
+                    <td>
+                      <button type="button" className="gad-info" aria-label={`Detail ${row.no_form}`} onClick={() => setOpened(row)}>
+                        i
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!isDesktop && (
+          <ul className="gam-list">
+            {shown.map((row) => (
+              <li key={row.id} className="gam-card" onClick={() => setOpened(row)}>
+                <div className="gam-head">
+                  {canSelect && checkbox(row)}
+                  <div>
+                    <button type="button" className="gam-name">
+                      {namaOf(row)}
+                    </button>
+                    <small>{row.no_form}</small>
+                  </div>
+                </div>
+                <p>{row.tujuan}</p>
+                <div className="gam-box">
+                  <b>{rupiah(row.total)}</b>
+                  <span>{formatDate(row.tanggal)}</span>
+                </div>
+                <small>{posisiOf(row)}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {opened && (
+        <Detail
+          key={opened.id}
+          row={opened}
+          actions={isAdmin && opened.status === 'DITANDATANGANI' ? actions([opened]) : null}
+          onClose={() => setOpened(null)}
+        />
+      )}
+    </>
+  )
+}
+
+function Detail({ row, actions, onClose }: { row: Ga; actions: React.ReactNode; onClose: () => void }) {
+  const [items, setItems] = useState<GaDetail[] | null>(null)
+  const [foto, setFoto] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    fetchGaDetail(row.id)
+      .then(setItems)
+      .catch((failure) => setError(getReadableErrorMessage(failure)))
+  }, [row.id])
+
+  // bebaskan memori saat foto ditutup
+  useEffect(
+    () => () => {
+      if (foto) URL.revokeObjectURL(foto)
+    },
+    [foto],
+  )
+
+  const openFoto = (id: number) =>
+    fetchGaFoto(id)
+      .then((blob) => setFoto(URL.createObjectURL(blob)))
+      .catch((failure) => setError(getReadableErrorMessage(failure)))
+
+  return createPortal(
+    <div className="drawer-backdrop" onMouseDown={onClose}>
+      <aside className="drawer" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+        <header className="drawer-header">
+          <h2>{row.no_form}</h2>
+          <p>
+            {namaOf(row)}, {formatDate(row.tanggal)}, {rupiah(row.total)}
+          </p>
+          <button type="button" className="gad-button" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <div className="drawer-body">
+          <p>{row.tujuan}</p>
+          {error && <p className="alert alert-error">{error}</p>}
+          {!items && !error && <p>Loading…</p>}
+          {items?.map((item) => (
+            <div key={item.id} className="gam-item">
+              <b>{item.jenis}</b>
+              <small>{[item.gerbang_masuk, item.gerbang_keluar, item.alamat].filter(Boolean).join(' - ')}</small>
+              <div className="gam-box">
+                <b>{rupiah(item.biaya)}</b>
+                {item.ada_foto && (
+                  <button type="button" onClick={() => openFoto(item.id)}>
+                    Lihat foto
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {actions && <footer className="drawer-footer">{actions}</footer>}
+      </aside>
+
+      {foto && (
+        <div
+          onMouseDown={(event) => {
+            event.stopPropagation()
+            setFoto('')
+          }}
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.85)', display: 'grid', placeItems: 'center', padding: 16 }}
+        >
+          <img src={foto} alt="Foto bukti" style={{ maxWidth: '100%', maxHeight: '90vh' }} />
+        </div>
+      )}
+    </div>,
+    document.body,
+  )
+}

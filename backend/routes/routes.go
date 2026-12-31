@@ -21,7 +21,7 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 		c.Set("db_nds", dbs.NDS)             // Auth (users, roles) lives here
 		c.Set("db_signalbit", dbs.SignalBit) // SignalBit data
 		c.Set("db_marketing", dbs.Marketing) // NDS Marketing data (costings, bom, process_logs) and General Requests
-		c.Set("db_hris", dbs.HRIS)           // HRIS departments, for General Requests
+		c.Set("db_tess", dbs.Tess)           // HRIS departments, for General Requests
 		c.Next()
 	})
 
@@ -105,40 +105,11 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	ftrDpApproval.POST("/approve", controllers.ApproveFtrDps)
 	ftrDpApproval.POST("/cancel", controllers.CancelFtrDps)
 
-	// Approval General Request (NDS Purchasing, data in nds). The requester picks the approvers, so each user sees
-	// only their own requests. Access: this menu turned on in User Role.
-	generalRequestApproval := auth.Group("/approval/general-requests")
-	generalRequestApproval.Use(middlewares.RequireMenuAccess(models.GeneralRequestApprovalMenuCode))
-	generalRequestApproval.GET("", controllers.ListGeneralRequestsForApproval)
-	generalRequestApproval.POST("/approve", controllers.ApproveGeneralRequests)
-	generalRequestApproval.POST("/reject", controllers.RejectGeneralRequest)
-
-	// PO General (NDS Purchase Order): one page per stage, each with its own menu.
-	poGeneralManager := auth.Group("/approval/po-general/manager")
-	poGeneralManager.Use(middlewares.RequireMenuAccess(models.PoGeneralManagerStage.MenuCode))
-	poGeneralManager.GET("", controllers.ListPoGeneralManagerApprovals)
-	poGeneralManager.POST("/approve", controllers.ApprovePoGeneralsAsManager)
-	poGeneralManager.POST("/return", controllers.ReturnPoGeneralAsManager)
-
-	poGeneralDirector := auth.Group("/approval/po-general/director")
-	poGeneralDirector.Use(middlewares.RequireMenuAccess(models.PoGeneralDirectorStage.MenuCode))
-	poGeneralDirector.GET("", controllers.ListPoGeneralDirectorApprovals)
-	poGeneralDirector.POST("/approve", controllers.ApprovePoGeneralsAsDirector)
-	poGeneralDirector.POST("/return", controllers.ReturnPoGeneralAsDirector)
-
-	// PO Non General (NDS Purchasing > PO Non General > Approval Manager / Director).
-	poNonGeneralManager := auth.Group("/approval/po-non-general/manager")
-	poNonGeneralManager.Use(middlewares.RequireMenuAccess(models.PoNonGeneralManagerStage.MenuCode))
-	poNonGeneralManager.GET("", controllers.ListPoNonGeneralManagerApprovals)
-	poNonGeneralManager.POST("/approve", controllers.ApprovePoNonGeneralsAsManager)
-	poNonGeneralManager.POST("/cancel", controllers.CancelPoNonGeneralsAsManager)
-	poNonGeneralManager.POST("/unlock", controllers.UnlockPoNonGeneralsAsManager)
-
-	poNonGeneralDirector := auth.Group("/approval/po-non-general/director")
-	poNonGeneralDirector.Use(middlewares.RequireMenuAccess(models.PoNonGeneralDirectorStage.MenuCode))
-	poNonGeneralDirector.GET("", controllers.ListPoNonGeneralDirectorApprovals)
-	poNonGeneralDirector.POST("/approve", controllers.ApprovePoNonGeneralsAsDirector)
-	poNonGeneralDirector.POST("/cancel", controllers.CancelPoNonGeneralsAsDirector)
+	auth.GET("/ga", controllers.ListGa)
+	auth.GET("/ga/:id", controllers.GetGaDetail)
+	auth.POST("/ga/:id/approve", controllers.ApproveGa)
+	auth.POST("/ga/:id/cancel", controllers.CancelGa)
+	auth.GET("/ga-foto/:id", controllers.GetGaFoto)
 
 	// Side menu counts: open to every signed-in user, answers has_access false per approval
 	// instead of 403 for users without that menu.

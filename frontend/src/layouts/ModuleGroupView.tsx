@@ -17,7 +17,8 @@ import {
   withAccessibleSections,
   type ModuleCounts,
   type ModuleGroup,
-} from './moduleGroups'
+  useGaCounts,
+} from './moduleGroups' 
 
 const PAGE_TITLE_ID = 'module-group-title'
 
@@ -37,10 +38,11 @@ export function ModuleGroupView({ group }: { group: ModuleGroup }) {
   const isWaitingForMenus = group.sections.some((section) => section.menu) && myMenus === null
   const visibleSections = sections.filter((section) => sectionMatchesSearchText(section, searchText))
   const groupCounts = countWaitingDocuments(sections, approvalOverview)
-  const groupColors = { '--module-color': group.color, '--module-tint': group.tint } as CSSProperties
+  const groupColors = { '--module-color': group.color, '--module-tint': group.tint, '--module-watermark': group.watermark ? `url("${group.watermark}")` : 'none',} as CSSProperties
+  const gaCounts = useGaCounts()
 
   return (
-    <section className="module-group" style={groupColors} aria-labelledby={PAGE_TITLE_ID}>
+    <section  className={group.watermark ? 'module-group has-watermark' : 'module-group'} style={groupColors} aria-labelledby={PAGE_TITLE_ID}>
       <ModulePagePullToRefresh hasLoadedOnce={approvalOverview !== null} isRefreshing={isRefreshing} onRefresh={refresh} />
       <BackLink to="/" />
 
@@ -92,8 +94,15 @@ export function ModuleGroupView({ group }: { group: ModuleGroup }) {
                   tint={group.tint}
                   title={section.title}
                   tag={section.tag}
+                  watermark={group.watermark}
                   subtitle={section.description}
-                  counts={showsCounts ? countWaitingDocuments([section], approvalOverview) : undefined}
+                  counts={
+                    section.path === '/ga'
+                      ? gaCounts
+                      : showsCounts
+                        ? countWaitingDocuments([section], approvalOverview)
+                        : undefined
+                  }
                   index={index}
                 />
               ))}

@@ -30,6 +30,9 @@ import { GENERAL_REQUEST_APPROVAL } from '@/features/purchasing/generalRequests'
 import { PO_GENERAL_DIRECTOR_APPROVAL, PO_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poGeneral'
 import { PO_NON_GENERAL_DIRECTOR_APPROVAL, PO_NON_GENERAL_MANAGER_APPROVAL } from '@/features/purchasing/poNonGeneral'
 import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
+import hrisMark from '@/assets/hris-mark.png'
+import { useEffect, useState } from 'react'
+import { fetchGaList } from '@/features/ga/api/gaApi'
 
 type IconComponent = ComponentType<{ size?: number }>
 
@@ -73,6 +76,7 @@ export interface ModuleGroup {
   /** Contoh di kolom pencarian halaman grup, misalnya "PVL". */
   searchExample: string
   sections: ModuleSection[]
+  watermark?: string
 }
 
 /** Angka di kartu atau kotak menu: dokumen yang menunggu, yang terlambat, dan yang masuk hari ini. */
@@ -290,7 +294,37 @@ export const MODULE_GROUPS: ModuleGroup[] = [
       },
     ],
   },
+   {
+    id: 'ga-asset',
+    name: 'HRIS',
+    icon: LayersIcon,
+    color: '#7a4bb7',
+    tint: '#f1eafa',
+    watermark: hrisMark,
+    description: 'General Affairs and asset menus.',
+    searchWords: 'ga general affairs asset aset inventaris umum',
+    searchExample: 'Asset',
+    sections: [
+      {
+        label: 'General Affairs',
+        title: 'General Affairs',
+        description: 'GA requests',
+        icon: FileStackIcon,
+        path: '/ga',
+        searchWords: 'ga general affairs umum',
+      },
+      // {
+      //   label: 'LEMBUR',
+      //   title: 'LEMBUR',
+      //   description: 'LEMBUR',
+      //   icon: LayersIcon,
+      //   path: '/assets',
+      //   searchWords: 'asset aset inventaris',
+      // },
+    ],
+  },
 ]
+
 
 /**
  * Ikon dan warna setiap menu (kunci antrean atau section.menu) dan grup, sama dengan di halaman Modules.
@@ -386,3 +420,19 @@ export function countWaitingDocuments(
     paymentVouchers: queueOverviews.reduce((sum, queue) => sum + queue.paymentVoucherCount, 0),
   }
 }
+export function useGaCounts() {
+  const [counts, setCounts] = useState<ModuleCounts | null | undefined>(null)
+
+  useEffect(() => {
+    fetchGaList()
+      .then((rows) => {
+        const waiting = rows.filter((row) => row.status === 'DITANDATANGANI')
+        const { lateCount, newTodayCount } = countLateAndNew(waiting.flatMap((row) => row.tanggal ?? []))
+        setCounts({ waiting: waiting.length, late: lateCount, newToday: newTodayCount, paymentVouchers: 0 })
+      })
+      .catch(() => setCounts(undefined))
+  }, [])
+
+  return counts
+}
+
