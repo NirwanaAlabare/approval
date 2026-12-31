@@ -8,9 +8,9 @@ import type { MarketingDecisionOutcome } from '../types'
 
 const AUTO_DISMISS_AFTER_MS = 4000
 
-const VERBS = { approve: 'approved', return: 'returned to staff', cancel: 'cancelled' }
+const VERBS = { approve: 'approved', return: 'returned to staff', cancel: 'cancelled', unlock: 'unlocked' }
 
-/** Toast setelah Approve / Return / Cancel: berapa yang berhasil, dan alasan yang dilewati (seperti pesan NDS). */
+/** Toast setelah Approve / Return / Cancel / Unlock: berapa yang berhasil, dan alasan yang dilewati (seperti pesan NDS). */
 export function MarketingResultNotice({
   approval,
   outcome,

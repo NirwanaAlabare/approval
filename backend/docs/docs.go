@@ -154,6 +154,272 @@ const docTemplate = `{
                 }
             }
         },
+        "/approval/bom-unlocks": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The Request Unlock table of the NDS Approval Center for BOMs, one row per worksheet. Same filters as the Costing unlock requests. Needs the bom-unlock menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Unlock"
+                ],
+                "summary": "BOMs with a waiting unlock request.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "number,worksheet",
+                        "description": "Columns to search, comma separated",
+                        "name": "search_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "From date",
+                        "name": "date_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-31",
+                        "description": "To date",
+                        "name": "date_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "Rows per page, max 1000",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "One row per document instead of one per Sales Order",
+                        "name": "per_document",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "newest",
+                        "description": "newest (default) or oldest request first",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/bom-unlocks/unlock": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "As the NDS Approval Center does it, in one transaction: the waiting unlock request becomes unlocked (unlock_bom), and the NDS timeline (process_logs) gets \"unlocked\"; also written to the approval history. Answers a result per BOM.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Unlock"
+                ],
+                "summary": "Unlock BOMs.",
+                "parameters": [
+                    {
+                        "description": "BOM ids",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.MarketingUnlockInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/bom-unlocks/{id}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header, lock state, the \"BOM needs an update\" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu (bom-unlock under /approval/bom-unlocks).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Detail of a BOM, as the NDS BOM detail page shows it.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/bom-unlocks/{id}/images/{index}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The file of the active image at this index (from 0, oldest first) of the Costing of the BOM's Sales Order, read from NDS_PUBLIC_DIR/uploads/costing.",
+                "produces": [
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Image of the Costing of a BOM.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image index, from 0",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/bom-unlocks/{id}/timeline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The NDS timeline (process_logs) of the Costing the BOM belongs to, as the NDS Approval Center shows it for a BOM row.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Timeline of the Costing of a BOM.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/approval/boms": {
             "get": {
                 "security": [
@@ -301,7 +567,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Header, lock state, the \"BOM needs an update\" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu.",
+                "description": "Header, lock state, the \"BOM needs an update\" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu (bom-unlock under /approval/bom-unlocks).",
                 "produces": [
                     "application/json"
                 ],
@@ -404,6 +670,272 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "BOM id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costing-unlocks": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The Request Unlock table of the NDS Approval Center: approved Costings the staff asked to unlock, with the reason, who asked and when. Newest request first. Same keyword, search_by and date filters as the Costing list. Needs the costing-unlock menu.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Unlock"
+                ],
+                "summary": "Costings with a waiting unlock request.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "number,buyer",
+                        "description": "Columns to search, comma separated",
+                        "name": "search_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "From date",
+                        "name": "date_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-31",
+                        "description": "To date",
+                        "name": "date_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "Rows per page, max 1000",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "One row per document instead of one per Sales Order",
+                        "name": "per_document",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "newest",
+                        "description": "newest (default) or oldest request first",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costing-unlocks/unlock": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "As the NDS Approval Center does it, in one transaction: the waiting unlock request becomes unlocked (unlock_cost), and the NDS timeline (process_logs) gets \"unlocked\"; also written to the approval history. The staff can then change the Costing; after they save it, it waits for approval again. Answers a result per Costing.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Unlock"
+                ],
+                "summary": "Unlock Costings.",
+                "parameters": [
+                    {
+                        "description": "Costing ids",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.MarketingUnlockInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costing-unlocks/{id}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Header (buyer, product, price \u0026 currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G\u0026A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows \"-\". Needs the costing-approval menu (costing-unlock under /approval/costing-unlocks).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Detail of a Costing, as the NDS Costing detail page shows it.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costing-unlocks/{id}/images/{index}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The file of the active Costing image at this index (from 0, oldest first), read from NDS_PUBLIC_DIR/uploads/costing.",
+                "produces": [
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Image of a Costing.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image index, from 0",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/costing-unlocks/{id}/timeline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "The NDS timeline (process_logs) of the Costing, its BOMs and SOs, oldest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Marketing Approval"
+                ],
+                "summary": "Timeline of a Costing.",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Costing id",
                         "name": "id",
                         "in": "path",
                         "required": true
@@ -574,7 +1106,7 @@ const docTemplate = `{
                         "BearerToken": []
                     }
                 ],
-                "description": "Header (buyer, product, price \u0026 currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G\u0026A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows \"-\". Needs the costing-approval menu.",
+                "description": "Header (buyer, product, price \u0026 currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G\u0026A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows \"-\". Needs the costing-approval menu (costing-unlock under /approval/costing-unlocks).",
                 "produces": [
                     "application/json"
                 ],
@@ -1645,6 +2177,25 @@ const docTemplate = `{
                     "description": "seen_at of the list the approver decided from: a document changed after it is skipped.",
                     "type": "string",
                     "example": "2026-12-28 14:05:00"
+                }
+            }
+        },
+        "controllers.MarketingUnlockInput": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        12
+                    ]
                 }
             }
         },

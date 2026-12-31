@@ -81,8 +81,11 @@ export const PAYMENT_LIST_SECOND_QUEUE: ApprovalQueueDefinition = {
 
 export const APPROVAL_QUEUES: ApprovalQueueDefinition[] = [PAYMENT_VOUCHER_LIST_QUEUE, PAYMENT_LIST_SECOND_QUEUE]
 
-/** Approval Costing dan BOM (Approval Center NDS, features/marketing). Sama dengan kode menunya di backend. */
-export type MarketingApprovalId = 'costing-approval' | 'bom-approval'
+/**
+ * Approval Costing dan BOM, dan request unlock-nya (Approval Center NDS, features/marketing). Sama dengan kode menunya
+ * di backend.
+ */
+export type MarketingApprovalId = 'costing-approval' | 'bom-approval' | 'costing-unlock' | 'bom-unlock'
 
 /** Approval FTR CBD dan FTR DP (Purchasing, features/purchasing). Sama dengan kode menunya di backend. */
 export type PurchasingApprovalId = 'ftr-cbd-approval' | 'ftr-dp-approval'
@@ -94,6 +97,8 @@ export const APPROVAL_OVERVIEW_IDS: ApprovalOverviewId[] = [
   ...APPROVAL_QUEUES.map((queue) => queue.id),
   'costing-approval',
   'bom-approval',
+  'costing-unlock',
+  'bom-unlock',
   'ftr-cbd-approval',
   'ftr-dp-approval',
 ]

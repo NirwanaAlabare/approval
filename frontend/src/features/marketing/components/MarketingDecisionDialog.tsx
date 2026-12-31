@@ -22,8 +22,8 @@ interface MarketingDecisionDialogProperties {
 }
 
 /**
- * Kotak "Yakin?" sebelum Approve, Return to Staff atau Cancel. Seperti di NDS, catatan wajib untuk Return to Staff
- * dan Cancel; catatan masuk ke timeline NDS dan riwayat approval.
+ * Kotak "Yakin?" sebelum Approve, Return to Staff, Cancel atau Unlock. Seperti di NDS, catatan wajib untuk Return to
+ * Staff dan Cancel; catatan masuk ke timeline NDS dan riwayat approval. Approve dan Unlock tanpa catatan.
  */
 export function MarketingDecisionDialog({
   approval,
@@ -35,7 +35,7 @@ export function MarketingDecisionDialog({
   onClose,
 }: MarketingDecisionDialogProperties) {
   const [note, setNote] = useState('')
-  const needsNote = action !== 'approve'
+  const needsNote = action === 'return' || action === 'cancel'
   const canConfirm = !isRunning && (!needsNote || note.trim() !== '')
 
   useEffect(() => {
@@ -48,12 +48,12 @@ export function MarketingDecisionDialog({
 
   const shownNumbers = numbers.slice(0, MAX_NUMBERS_SHOWN)
   const hiddenCount = numbers.length - shownNumbers.length
-  const confirmClassName =
-    action === 'approve'
-      ? 'button button-approve'
-      : action === 'cancel'
-        ? 'button button-danger'
-        : 'button button-return'
+  const confirmClassName = {
+    approve: 'button button-approve',
+    return: 'button button-return',
+    cancel: 'button button-danger',
+    unlock: 'button button-unlock',
+  }[action]
 
   return (
     <div className="dialog-backdrop" onMouseDown={() => !isRunning && onClose()}>
@@ -67,7 +67,7 @@ export function MarketingDecisionDialog({
         <h2 id="marketing-decision-title">
           {MARKETING_ACTION_LABELS[action]} {pluralize(numbers.length, approval.documentName)}?
         </h2>
-        <p>{approval.confirmationTexts[action]}</p>
+        <p>{approval.confirmationTexts[action] ?? ''}</p>
 
         <ul className="dialog-list">
           {shownNumbers.map((number) => (

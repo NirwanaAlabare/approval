@@ -3,8 +3,8 @@
 /** Status di Approval Center NDS. */
 export type MarketingStatus = 'awaiting' | 'return' | 'cancel' | 'approved' | 'unlocked'
 
-/** Aksi Approval Center: Approve, Return to Staff, Cancel. */
-export type MarketingAction = 'approve' | 'return' | 'cancel'
+/** Aksi Approval Center: Approve, Return to Staff, Cancel; dan Unlock di menu unlock. */
+export type MarketingAction = 'approve' | 'return' | 'cancel' | 'unlock'
 
 /** Urutan daftar: terbaru dulu (seperti NDS) atau terlama dulu. */
 export type MarketingSortOrder = 'newest-first' | 'oldest-first'
@@ -31,6 +31,10 @@ export interface MarketingDocument {
   productItems: string | null
   status: MarketingStatus
   unlockPending: boolean
+  /** Request unlock yang menunggu: alasannya, siapa yang meminta (username NDS) dan kapan. */
+  unlockReason: string | null
+  unlockRequestedBy: string | null
+  unlockRequestedAt: string | null
   /** Terakhir disimpan; untuk dokumen Awaiting Approval: sejak kapan menunggu. */
   waitingSince: string | null
   /** Catatan Return to Staff / Cancel terakhir. */
@@ -55,6 +59,9 @@ export interface MarketingDocumentPage {
   statusTotals: Record<MarketingStatus, number>
   /** Dokumen yang paling lama menunggu approval. */
   oldestAwaiting: { number: string; waitingSince: string } | null
+  /** Menu unlock: jumlah dokumen dengan request unlock (tanpa pencarian) dan request yang paling lama. */
+  requestTotal: number
+  oldestRequest: { number: string; waitingSince: string } | null
   /** Waktu daftar dibaca; dikirim lagi saat Approve supaya dokumen yang baru diubah tidak ikut. */
   seenAt: string
 }
@@ -285,6 +292,9 @@ export interface MarketingDocumentFromBackend {
   product_items: string | null
   status: MarketingStatus
   unlock_pending: boolean
+  unlock_reason: string | null
+  unlock_requested_by: string | null
+  unlock_requested_at: string | null
   waiting_since: string | null
   note: string | null
 }
@@ -294,9 +304,12 @@ export interface MarketingDocumentPageResponseFromBackend {
   data: {
     documents: MarketingDocumentFromBackend[]
     total_rows: number
-    status_counts: Record<MarketingStatus, number>
-    status_totals: Record<MarketingStatus, number>
+    /** Kosong ({}) di menu unlock. */
+    status_counts: Partial<Record<MarketingStatus, number>>
+    status_totals: Partial<Record<MarketingStatus, number>>
     oldest_awaiting: { number: string; waiting_since: string } | null
+    request_total: number
+    oldest_request: { number: string; waiting_since: string } | null
     seen_at: string
   }
 }

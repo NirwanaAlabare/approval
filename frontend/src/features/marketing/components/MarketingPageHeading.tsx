@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ClipboardCheckIcon, ClockIcon, UndoIcon } from '@/components/icons'
+import { ClipboardCheckIcon, ClockIcon, UndoIcon, UnlockIcon } from '@/components/icons'
 import { formatWaitingTime, getWaitingSeverity } from '@/features/approval'
 import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
 
@@ -16,7 +16,7 @@ interface MarketingPageHeadingProperties {
 /**
  * Judul halaman Costing / BOM dalam banner navy, sama dengan antrean Finance. Di HP banner kecil dengan angka ringkas;
  * di tablet dan PC banner besar dengan keterangan dan tiga kotak angka: menunggu approval, dikembalikan ke staf,
- * dan yang paling lama menunggu.
+ * dan yang paling lama menunggu. Di menu unlock: jumlah request unlock dan request yang paling lama.
  */
 export function MarketingPageHeading({ approval, documentPage }: MarketingPageHeadingProperties) {
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
@@ -26,7 +26,7 @@ export function MarketingPageHeading({ approval, documentPage }: MarketingPageHe
     return (
       <section className="page-hero is-phone">
         {title}
-        {documentPage && <StatChips documentPage={documentPage} />}
+        {documentPage && <StatChips approval={approval} documentPage={documentPage} />}
       </section>
     )
   }
@@ -47,21 +47,36 @@ export function MarketingPageHeading({ approval, documentPage }: MarketingPageHe
 }
 
 /** HP: angka ringkasan sebagai pil kecil dalam satu baris. */
-function StatChips({ documentPage }: { documentPage: MarketingDocumentPage }) {
-  const { statusTotals, oldestAwaiting } = documentPage
-  const oldestIsLate = oldestAwaiting !== null && getWaitingSeverity(oldestAwaiting.waitingSince) === 'overdue'
+function StatChips({
+  approval,
+  documentPage,
+}: {
+  approval: MarketingApprovalDefinition
+  documentPage: MarketingDocumentPage
+}) {
+  const { statusTotals, requestTotal } = documentPage
+  const oldest = approval.isUnlock ? documentPage.oldestRequest : documentPage.oldestAwaiting
+  const oldestIsLate = oldest !== null && getWaitingSeverity(oldest.waitingSince) === 'overdue'
 
   return (
     <div className="hero-chips">
-      <span className="hero-chip">
-        <b>{statusTotals.awaiting}</b> awaiting
-      </span>
-      <span className="hero-chip">
-        <b>{statusTotals.return}</b> returned
-      </span>
-      {oldestAwaiting && (
+      {approval.isUnlock ? (
+        <span className="hero-chip">
+          <b>{requestTotal}</b> {requestTotal === 1 ? 'request' : 'requests'}
+        </span>
+      ) : (
+        <>
+          <span className="hero-chip">
+            <b>{statusTotals.awaiting}</b> awaiting
+          </span>
+          <span className="hero-chip">
+            <b>{statusTotals.return}</b> returned
+          </span>
+        </>
+      )}
+      {oldest && (
         <span className={oldestIsLate ? 'hero-chip is-alert' : 'hero-chip'}>
-          Oldest <b>{formatWaitingTime(oldestAwaiting.waitingSince)}</b>
+          Oldest <b>{formatWaitingTime(oldest.waitingSince)}</b>
         </span>
       )}
     </div>
@@ -80,6 +95,28 @@ function Stats({
   const oldestIsLate = oldestAwaiting !== null && getWaitingSeverity(oldestAwaiting.waitingSince) === 'overdue'
   const awaitingCount = documentPage?.statusTotals.awaiting ?? 0
   const returnedCount = documentPage?.statusTotals.return ?? 0
+
+  if (approval.isUnlock) {
+    const oldestRequest = documentPage?.oldestRequest ?? null
+    const requestTotal = documentPage?.requestTotal ?? 0
+    return (
+      <div className="hero-stats is-two">
+        <HeroStat
+          icon={<UnlockIcon size={15} />}
+          label="Unlock requests"
+          value={documentPage ? requestTotal : '–'}
+          note={`Approved ${requestTotal === 1 ? approval.documentName : `${approval.documentName}s`} to unlock`}
+        />
+        <HeroStat
+          icon={<ClockIcon size={15} />}
+          label="Oldest request"
+          value={oldestRequest ? formatWaitingTime(oldestRequest.waitingSince) : '–'}
+          note={oldestRequest?.number ?? 'Queue is empty'}
+          isAlert={oldestRequest !== null && getWaitingSeverity(oldestRequest.waitingSince) === 'overdue'}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="hero-stats">

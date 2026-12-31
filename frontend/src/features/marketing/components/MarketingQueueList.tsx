@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 
 import { BackLink, StickyBackLink } from '@/components/BackLink'
-import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
+import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, UnlockIcon, XIcon } from '@/components/icons'
 import { pluralize, SegmentedTabs } from '@/features/approval'
 import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
@@ -30,8 +30,10 @@ interface MarketingQueueListProperties {
   onChangeStatus: (status: MarketingStatus) => void
   /** Jumlah dokumen per status yang cocok dengan pencarian (angka di tab); null sebelum dimuat. */
   statusCounts: Record<MarketingStatus, number> | null
-  /** Jumlah dokumen status ini tanpa pencarian. */
+  /** Jumlah dokumen status ini (menu unlock: semua request unlock) tanpa pencarian. */
   totalCount: number
+  /** true kalau dokumen di daftar ini bisa dipilih untuk aksi (Awaiting Approval, atau menu unlock). */
+  canSelect: boolean
   /** Jumlah dokumen status ini yang cocok dengan pencarian (semua halaman). */
   matchingCount: number
   /** false selama data tab ini belum pernah datang (kerangka yang tampil). */
@@ -57,8 +59,8 @@ interface MarketingQueueListProperties {
 }
 
 /**
- * Antrean Costing / BOM dengan tampilan antrean Finance: tombol Back, judul, tab status NDS, kotak cari yang
- * menempel di bawah navbar dengan tombol urutkan, jumlah dokumen, bar pilihan, lalu daftar.
+ * Antrean Costing / BOM dengan tampilan antrean Finance: tombol Back, judul, tab status NDS (tidak ada di menu
+ * unlock), kotak cari yang menempel di bawah navbar dengan tombol urutkan, jumlah dokumen, bar pilihan, lalu daftar.
  */
 export function MarketingQueueList({
   approval,
@@ -68,6 +70,7 @@ export function MarketingQueueList({
   onChangeStatus,
   statusCounts,
   totalCount,
+  canSelect,
   matchingCount,
   hasLoadedStatus,
   errorMessage,
@@ -104,10 +107,10 @@ export function MarketingQueueList({
 
   const trimmedSearchText = searchText.trim()
   const isSelecting = selectedIds.length > 0
-  const canSelect = status === 'awaiting'
   const sortLabel = sortOrder === 'oldest-first' ? 'Oldest first' : 'Newest first'
   const documentNames = (count: number) => (count === 1 ? approval.documentName : `${approval.documentName}s`)
-  const statusWords = STATUS_SUMMARY_WORDS[status]
+  const statusWords = approval.isUnlock ? 'waiting to be unlocked' : STATUS_SUMMARY_WORDS[status]
+  const listName = approval.isUnlock ? 'the unlock requests' : MARKETING_STATUS_LABELS[status]
 
   return (
     <section className="queue-list" aria-labelledby="queue-page-title">
@@ -117,22 +120,24 @@ export function MarketingQueueList({
       {/* Tab status dan kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas
           untuk pindah status atau mencari. Lima tab status selalu terlihat dalam satu baris (angka besar, nama di
           bawahnya). Saat menempel, tombol Back kecil muncul di kiri kotak cari (tombol Back di atas sudah tergulung). */}
-      <div ref={searchBar} className="queue-search-bar has-status-tabs">
-        <div className="mkt-status-tabs">
-          <SegmentedTabs
-            look="counts"
-            tabs={MARKETING_STATUS_TABS.map((tab) => ({
-              id: tab.id,
-              label: tab.label,
-              shortLabel: tab.shortLabel,
-              count: statusCounts ? statusCounts[tab.id] : undefined,
-            }))}
-            activeTabId={status}
-            onChange={onChangeStatus}
-            ariaLabel={`${approval.documentName} status`}
-            idPrefix="mkt-status"
-          />
-        </div>
+      <div ref={searchBar} className={approval.isUnlock ? 'queue-search-bar' : 'queue-search-bar has-status-tabs'}>
+        {!approval.isUnlock && (
+          <div className="mkt-status-tabs">
+            <SegmentedTabs
+              look="counts"
+              tabs={MARKETING_STATUS_TABS.map((tab) => ({
+                id: tab.id,
+                label: tab.label,
+                shortLabel: tab.shortLabel,
+                count: statusCounts ? statusCounts[tab.id] : undefined,
+              }))}
+              activeTabId={status}
+              onChange={onChangeStatus}
+              ariaLabel={`${approval.documentName} status`}
+              idPrefix="mkt-status"
+            />
+          </div>
+        )}
         <StickyBackLink to={backPath} />
         <label className="search-box queue-search">
           <SearchIcon size={18} />
@@ -229,7 +234,12 @@ export function MarketingQueueList({
             <span className="queue-empty-icon">
               <CheckIcon size={22} />
             </span>
-            {status === 'awaiting' ? (
+            {approval.isUnlock ? (
+              <>
+                <b>All caught up</b>
+                No {approval.documentName} is waiting to be unlocked.
+              </>
+            ) : status === 'awaiting' ? (
               <>
                 <b>All caught up</b>
                 There are no {approval.documentName}s waiting for approval.
@@ -245,14 +255,14 @@ export function MarketingQueueList({
       ) : matchingCount === 0 ? (
         <div className="queue-empty">
           <b>No results found</b>
-          Nothing in {MARKETING_STATUS_LABELS[status]} matches “{trimmedSearchText}”. Try a number, worksheet, buyer,
-          brand or style.
+          Nothing in {listName} matches “{trimmedSearchText}”. Try a number, worksheet, buyer, brand or style.
         </div>
       ) : (
         <>
           <MarketingDocumentRows
             approval={approval}
             status={status}
+            canSelect={canSelect}
             documents={shownDocuments}
             selectedIds={selectedIds}
             isSelecting={isSelecting}
@@ -277,7 +287,8 @@ interface MarketingSelectionActionBarProperties {
 
 /**
  * Bar di bawah layar selama ada dokumen yang dipilih: jumlahnya, lalu Cancel (merah), Return (ungu) dan Approve
- * (hijau), seperti antrean Finance. Tombol hapus pilihan sengaja jauh di atas (×), supaya tidak tertukar dengan Cancel.
+ * (hijau), seperti antrean Finance; di menu unlock hanya Unlock (biru). Tombol hapus pilihan sengaja jauh di atas (×),
+ * supaya tidak tertukar dengan Cancel.
  */
 export function MarketingSelectionActionBar({
   approval,
@@ -295,15 +306,28 @@ export function MarketingSelectionActionBar({
           <small>Selected</small>
           <b>{pluralize(selectedCount, approval.documentName)}</b>
         </span>
-        <button type="button" className="approval-action-button is-cancel" onClick={() => onChooseAction('cancel')}>
-          Cancel
-        </button>
-        <button type="button" className="approval-action-button is-return" onClick={() => onChooseAction('return')}>
-          Return
-        </button>
-        <button type="button" className="approval-action-button is-approve" onClick={() => onChooseAction('approve')}>
-          Approve
-        </button>
+        {approval.isUnlock ? (
+          <button type="button" className="approval-action-button is-unlock" onClick={() => onChooseAction('unlock')}>
+            <UnlockIcon size={16} />
+            Unlock
+          </button>
+        ) : (
+          <>
+            <button type="button" className="approval-action-button is-cancel" onClick={() => onChooseAction('cancel')}>
+              Cancel
+            </button>
+            <button type="button" className="approval-action-button is-return" onClick={() => onChooseAction('return')}>
+              Return
+            </button>
+            <button
+              type="button"
+              className="approval-action-button is-approve"
+              onClick={() => onChooseAction('approve')}
+            >
+              Approve
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

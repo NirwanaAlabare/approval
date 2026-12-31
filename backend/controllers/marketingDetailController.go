@@ -18,7 +18,7 @@ import (
 
 // GetCostingDetail godoc
 // @Summary Detail of a Costing, as the NDS Costing detail page shows it.
-// @Description Header (buyer, product, price & currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G&A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows "-". Needs the costing-approval menu.
+// @Description Header (buyer, product, price & currency, lock state), image count, the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables (Qty BOM, Value, %), Other Cost with G&A, and the summary (Total Cost, Balance Other Cost, VAT, Profit 6%). Text null = NDS shows "-". Needs the costing-approval menu (costing-unlock under /approval/costing-unlocks).
 // @Tags Marketing Approval
 // @Security BearerToken
 // @Param id path int true "Costing id"
@@ -26,6 +26,7 @@ import (
 // @Success 200 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/costings/{id}/detail [get]
+// @Router /approval/costing-unlocks/{id}/detail [get]
 func GetCostingDetail(c *gin.Context) {
 	db := c.MustGet("db_marketing").(*gorm.DB)
 	id, ok := marketingPathID(c)
@@ -47,7 +48,7 @@ func GetCostingDetail(c *gin.Context) {
 
 // GetBomDetail godoc
 // @Summary Detail of a BOM, as the NDS BOM detail page shows it.
-// @Description Header, lock state, the "BOM needs an update" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu.
+// @Description Header, lock state, the "BOM needs an update" notes of NDS, image count (images of the Costing), the Breakdown Order table and the BOM sections (material rows split per Sales Order cell with rowspans, charge rows) with their values and the total value. Needs the bom-approval menu (bom-unlock under /approval/bom-unlocks).
 // @Tags Marketing Approval
 // @Security BearerToken
 // @Param id path int true "BOM id"
@@ -55,6 +56,7 @@ func GetCostingDetail(c *gin.Context) {
 // @Success 200 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/boms/{id}/detail [get]
+// @Router /approval/bom-unlocks/{id}/detail [get]
 func GetBomDetail(c *gin.Context) {
 	db := c.MustGet("db_marketing").(*gorm.DB)
 	id, ok := marketingPathID(c)
@@ -85,6 +87,7 @@ func GetBomDetail(c *gin.Context) {
 // @Success 200 {file} file
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/costings/{id}/images/{index} [get]
+// @Router /approval/costing-unlocks/{id}/images/{index} [get]
 func GetCostingImage(c *gin.Context) { marketingImage(c, models.CostingApproval) }
 
 // GetBomImage godoc
@@ -98,6 +101,7 @@ func GetCostingImage(c *gin.Context) { marketingImage(c, models.CostingApproval)
 // @Success 200 {file} file
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/boms/{id}/images/{index} [get]
+// @Router /approval/bom-unlocks/{id}/images/{index} [get]
 func GetBomImage(c *gin.Context) { marketingImage(c, models.BomApproval) }
 
 func marketingPathID(c *gin.Context) (int64, bool) {

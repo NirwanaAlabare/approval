@@ -45,6 +45,16 @@ export function LockIcon(properties: IconProperties) {
   )
 }
 
+/** Gembok terbuka (buka kunci dokumen). */
+export function UnlockIcon(properties: IconProperties) {
+  return (
+    <IconFrame {...properties}>
+      <rect x="4" y="10" width="16" height="11" rx="2.5" />
+      <path d="M8 10V7a4 4 0 0 1 7.75-1.4" />
+    </IconFrame>
+  )
+}
+
 export function EyeIcon(properties: IconProperties) {
   return (
     <IconFrame {...properties}>

@@ -122,6 +122,19 @@ definitions:
     - action
     - ids
     type: object
+  controllers.MarketingUnlockInput:
+    properties:
+      ids:
+        example:
+        - 12
+        items:
+          type: integer
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - ids
+    type: object
   controllers.SaveSignatureInput:
     properties:
       image:
@@ -240,6 +253,191 @@ paths:
       summary: Replace the menus of a user.
       tags:
       - Access
+  /approval/bom-unlocks:
+    get:
+      description: The Request Unlock table of the NDS Approval Center for BOMs, one
+        row per worksheet. Same filters as the Costing unlock requests. Needs the
+        bom-unlock menu.
+      parameters:
+      - description: Search text
+        in: query
+        name: keyword
+        type: string
+      - description: Columns to search, comma separated
+        example: number,worksheet
+        in: query
+        name: search_by
+        type: string
+      - description: From date
+        example: "2026-12-01"
+        in: query
+        name: date_from
+        type: string
+      - description: To date
+        example: "2026-12-31"
+        in: query
+        name: date_to
+        type: string
+      - description: Page, from 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page, max 1000
+        example: 20
+        in: query
+        name: per_page
+        type: integer
+      - description: One row per document instead of one per Sales Order
+        in: query
+        name: per_document
+        type: boolean
+      - description: newest (default) or oldest request first
+        example: newest
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: BOMs with a waiting unlock request.
+      tags:
+      - Marketing Unlock
+  /approval/bom-unlocks/{id}/detail:
+    get:
+      description: Header, lock state, the "BOM needs an update" notes of NDS, image
+        count (images of the Costing), the Breakdown Order table and the BOM sections
+        (material rows split per Sales Order cell with rowspans, charge rows) with
+        their values and the total value. Needs the bom-approval menu (bom-unlock
+        under /approval/bom-unlocks).
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Detail of a BOM, as the NDS BOM detail page shows it.
+      tags:
+      - Marketing Approval
+  /approval/bom-unlocks/{id}/images/{index}:
+    get:
+      description: The file of the active image at this index (from 0, oldest first)
+        of the Costing of the BOM's Sales Order, read from NDS_PUBLIC_DIR/uploads/costing.
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Image index, from 0
+        in: path
+        name: index
+        required: true
+        type: integer
+      produces:
+      - image/jpeg
+      - image/png
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Image of the Costing of a BOM.
+      tags:
+      - Marketing Approval
+  /approval/bom-unlocks/{id}/timeline:
+    get:
+      description: The NDS timeline (process_logs) of the Costing the BOM belongs
+        to, as the NDS Approval Center shows it for a BOM row.
+      parameters:
+      - description: BOM id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Timeline of the Costing of a BOM.
+      tags:
+      - Marketing Approval
+  /approval/bom-unlocks/unlock:
+    post:
+      description: 'As the NDS Approval Center does it, in one transaction: the waiting
+        unlock request becomes unlocked (unlock_bom), and the NDS timeline (process_logs)
+        gets "unlocked"; also written to the approval history. Answers a result per
+        BOM.'
+      parameters:
+      - description: BOM ids
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.MarketingUnlockInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Unlock BOMs.
+      tags:
+      - Marketing Unlock
   /approval/boms:
     get:
       description: One row per worksheet, newest first, with the number of BOMs per
@@ -312,7 +510,8 @@ paths:
       description: Header, lock state, the "BOM needs an update" notes of NDS, image
         count (images of the Costing), the Breakdown Order table and the BOM sections
         (material rows split per Sales Order cell with rowspans, charge rows) with
-        their values and the total value. Needs the bom-approval menu.
+        their values and the total value. Needs the bom-approval menu (bom-unlock
+        under /approval/bom-unlocks).
       parameters:
       - description: BOM id
         in: path
@@ -431,6 +630,193 @@ paths:
       summary: Approve, Return to Staff or Cancel BOMs.
       tags:
       - Marketing Approval
+  /approval/costing-unlocks:
+    get:
+      description: 'The Request Unlock table of the NDS Approval Center: approved
+        Costings the staff asked to unlock, with the reason, who asked and when. Newest
+        request first. Same keyword, search_by and date filters as the Costing list.
+        Needs the costing-unlock menu.'
+      parameters:
+      - description: Search text
+        in: query
+        name: keyword
+        type: string
+      - description: Columns to search, comma separated
+        example: number,buyer
+        in: query
+        name: search_by
+        type: string
+      - description: From date
+        example: "2026-12-01"
+        in: query
+        name: date_from
+        type: string
+      - description: To date
+        example: "2026-12-31"
+        in: query
+        name: date_to
+        type: string
+      - description: Page, from 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page, max 1000
+        example: 20
+        in: query
+        name: per_page
+        type: integer
+      - description: One row per document instead of one per Sales Order
+        in: query
+        name: per_document
+        type: boolean
+      - description: newest (default) or oldest request first
+        example: newest
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Costings with a waiting unlock request.
+      tags:
+      - Marketing Unlock
+  /approval/costing-unlocks/{id}/detail:
+    get:
+      description: Header (buyer, product, price & currency, lock state), image count,
+        the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables
+        (Qty BOM, Value, %), Other Cost with G&A, and the summary (Total Cost, Balance
+        Other Cost, VAT, Profit 6%). Text null = NDS shows "-". Needs the costing-approval
+        menu (costing-unlock under /approval/costing-unlocks).
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Detail of a Costing, as the NDS Costing detail page shows it.
+      tags:
+      - Marketing Approval
+  /approval/costing-unlocks/{id}/images/{index}:
+    get:
+      description: The file of the active Costing image at this index (from 0, oldest
+        first), read from NDS_PUBLIC_DIR/uploads/costing.
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Image index, from 0
+        in: path
+        name: index
+        required: true
+        type: integer
+      produces:
+      - image/jpeg
+      - image/png
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Image of a Costing.
+      tags:
+      - Marketing Approval
+  /approval/costing-unlocks/{id}/timeline:
+    get:
+      description: The NDS timeline (process_logs) of the Costing, its BOMs and SOs,
+        oldest first.
+      parameters:
+      - description: Costing id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Timeline of a Costing.
+      tags:
+      - Marketing Approval
+  /approval/costing-unlocks/unlock:
+    post:
+      description: 'As the NDS Approval Center does it, in one transaction: the waiting
+        unlock request becomes unlocked (unlock_cost), and the NDS timeline (process_logs)
+        gets "unlocked"; also written to the approval history. The staff can then
+        change the Costing; after they save it, it waits for approval again. Answers
+        a result per Costing.'
+      parameters:
+      - description: Costing ids
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.MarketingUnlockInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Unlock Costings.
+      tags:
+      - Marketing Unlock
   /approval/costings:
     get:
       description: 'One row per active Sales Order, newest first, with the number
@@ -506,7 +892,7 @@ paths:
         the Fabric, Accessories Sewing, Accessories Packing and Manufacturing tables
         (Qty BOM, Value, %), Other Cost with G&A, and the summary (Total Cost, Balance
         Other Cost, VAT, Profit 6%). Text null = NDS shows "-". Needs the costing-approval
-        menu.
+        menu (costing-unlock under /approval/costing-unlocks).
       parameters:
       - description: Costing id
         in: path

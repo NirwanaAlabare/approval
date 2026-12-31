@@ -11,6 +11,7 @@ import {
   ShieldCheckIcon,
   ShoppingCartIcon,
   TagIcon,
+  UnlockIcon,
   WalletIcon,
 } from '@/components/icons'
 import { MENU_USER_ROLE, type MenuLooks } from '@/features/access'
@@ -22,7 +23,7 @@ import {
   type ApprovalQueueDefinition,
   type ApprovalOverviewId,
 } from '@/features/approval'
-import { BOM_APPROVAL, COSTING_APPROVAL } from '@/features/marketing/marketingApprovals'
+import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing/marketingApprovals'
 import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
 
 type IconComponent = ComponentType<{ size?: number }>
@@ -144,7 +145,8 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     color: '#c2571a',
     tint: '#fcefe6',
     description: 'Approvals of the NDS Marketing Approval Center. Pick a menu to review what is waiting for you.',
-    searchWords: 'marketing costing cost bom bill of material sales order so nds approval center harga',
+    searchWords:
+      'marketing costing cost bom bill of material sales order so nds approval center harga unlock buka kunci',
     searchExample: 'BOM',
     sections: [
       {
@@ -164,6 +166,24 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         path: BOM_APPROVAL.pagePath,
         searchWords: 'bom bill of material material cons worksheet',
         approvalQueueId: BOM_APPROVAL.id,
+      },
+      {
+        label: COSTING_UNLOCK.title,
+        title: COSTING_UNLOCK.title,
+        description: 'Approved Costings the staff asked to unlock',
+        icon: UnlockIcon,
+        path: COSTING_UNLOCK.pagePath,
+        searchWords: 'costing unlock buka kunci request unlock revisi',
+        approvalQueueId: COSTING_UNLOCK.id,
+      },
+      {
+        label: BOM_UNLOCK.title,
+        title: BOM_UNLOCK.title,
+        description: 'Approved BOMs the staff asked to unlock',
+        icon: UnlockIcon,
+        path: BOM_UNLOCK.pagePath,
+        searchWords: 'bom unlock buka kunci request unlock revisi worksheet',
+        approvalQueueId: BOM_UNLOCK.id,
       },
     ],
   },

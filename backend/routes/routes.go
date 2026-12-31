@@ -71,6 +71,24 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	bomApproval.GET("/:id/detail", controllers.GetBomDetail)
 	bomApproval.GET("/:id/images/:index", controllers.GetBomImage)
 
+	// Request Unlock of the NDS Approval Center (approved Costings / BOMs the staff asked to unlock). Access: these
+	// menus turned on in User Role; the detail, timeline and images are the same as in the approval menus.
+	costingUnlock := auth.Group("/approval/costing-unlocks")
+	costingUnlock.Use(middlewares.RequireMenuAccess(models.CostingApproval.UnlockMenuCode))
+	costingUnlock.GET("", controllers.ListCostingUnlockRequests)
+	costingUnlock.POST("/unlock", controllers.UnlockCostings)
+	costingUnlock.GET("/:id/timeline", controllers.GetCostingTimeline)
+	costingUnlock.GET("/:id/detail", controllers.GetCostingDetail)
+	costingUnlock.GET("/:id/images/:index", controllers.GetCostingImage)
+
+	bomUnlock := auth.Group("/approval/bom-unlocks")
+	bomUnlock.Use(middlewares.RequireMenuAccess(models.BomApproval.UnlockMenuCode))
+	bomUnlock.GET("", controllers.ListBomUnlockRequests)
+	bomUnlock.POST("/unlock", controllers.UnlockBoms)
+	bomUnlock.GET("/:id/timeline", controllers.GetBomTimeline)
+	bomUnlock.GET("/:id/detail", controllers.GetBomDetail)
+	bomUnlock.GET("/:id/images/:index", controllers.GetBomImage)
+
 	// Approval FTR CBD and FTR DP of the AP module (data in SignalBit). Access: these menus turned on in User Role.
 	ftrCbdApproval := auth.Group("/approval/ftr-cbds")
 	ftrCbdApproval.Use(middlewares.RequireMenuAccess(models.FtrCbdApproval.MenuCode))

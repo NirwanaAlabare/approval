@@ -63,6 +63,8 @@ interface MarketingApprovalBoardProperties {
  * Halaman Costing Approval / BOM Approval dengan tampilan antrean Finance (tabel ringkas di layar lebar, kartu di HP,
  * panel detail, kotak konfirmasi, toast hasil), berisi data Approval Center NDS: tab status, pencarian dan urutan
  * di backend, halaman per halaman di tablet dan PC, bertambah sendiri saat digulung di HP.
+ * Menu unlock (Costing Unlock / BOM Unlock) memakai halaman yang sama tanpa tab status: daftarnya request unlock
+ * yang menunggu, dan aksinya hanya Unlock.
  */
 export function MarketingApprovalBoard({ approval, backPath }: MarketingApprovalBoardProperties) {
   const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
@@ -132,6 +134,10 @@ export function MarketingApprovalBoard({ approval, backPath }: MarketingApproval
 
   const shownDocuments = loadedStatus === status ? (documentPage?.documents ?? []) : []
   const hasLoadedStatus = loadedStatus === status
+  // Approve / Return / Cancel hanya untuk Awaiting Approval; di menu unlock semua dokumen bisa di-unlock.
+  const canSelect = approval.isUnlock || status === 'awaiting'
+  // Jumlah dokumen tanpa pencarian.
+  const totalCount = (approval.isUnlock ? documentPage?.requestTotal : documentPage?.statusTotals[status]) ?? 0
   const selectedIds = selectedDocuments.map((document) => document.id)
   const shownCount = shownDocuments.length
   // Kalau semua yang cocok tampil, dicek langsung; kalau tidak, dari "Select all" terakhir untuk pencarian ini.
@@ -305,7 +311,7 @@ export function MarketingApprovalBoard({ approval, backPath }: MarketingApproval
   }
 
   const hasSelection = selectedDocuments.length > 0
-  const selectionBarIsShown = hasSelection && !detailIsShown && status === 'awaiting'
+  const selectionBarIsShown = hasSelection && !detailIsShown && canSelect
 
   // Sama dengan antrean Finance: kelas ini dipakai CSS supaya toast tidak menutupi tombol di bawah layar.
   const boardClassNames = ['approval-queue', 'mkt-queue']
@@ -327,7 +333,8 @@ export function MarketingApprovalBoard({ approval, backPath }: MarketingApproval
           status={status}
           onChangeStatus={changeStatus}
           statusCounts={documentPage?.statusCounts ?? null}
-          totalCount={documentPage?.statusTotals[status] ?? 0}
+          totalCount={totalCount}
+          canSelect={canSelect}
           matchingCount={matchingCount}
           hasLoadedStatus={hasLoadedStatus}
           errorMessage={errorMessage ?? selectAllErrorMessage}
@@ -352,7 +359,7 @@ export function MarketingApprovalBoard({ approval, backPath }: MarketingApproval
                 shortName={approval.documentName}
                 shownCount={shownCount}
                 matchingCount={matchingCount}
-                totalCount={documentPage?.statusTotals[status] ?? matchingCount}
+                totalCount={documentPage ? totalCount : matchingCount}
                 onShowMore={showMoreOnPhone}
               />
             ) : (
@@ -363,7 +370,7 @@ export function MarketingApprovalBoard({ approval, backPath }: MarketingApproval
                 pageSize={pageSize}
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
                 matchingCount={matchingCount}
-                totalCount={documentPage?.statusTotals[status] ?? matchingCount}
+                totalCount={documentPage ? totalCount : matchingCount}
                 onChangePage={goToPage}
                 onChangePageSize={changePageSize}
               />

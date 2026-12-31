@@ -2,10 +2,12 @@ package models
 
 import "gorm.io/gorm"
 
-// Actions saved in the approval history.
+// Actions saved in the approval history. Marketing also saves "return" (Return to Staff).
 const (
 	HistoryActionApprove = "approve"
 	HistoryActionCancel  = "cancel"
+	// Marketing Unlock: an approved Costing / BOM opened so the staff can change it.
+	HistoryActionUnlock = "unlock"
 )
 
 // ApprovalHistory is one approve or cancel of one document, for any type of approval
@@ -14,7 +16,7 @@ type ApprovalHistory struct {
 	ID             uint64 `gorm:"primaryKey"`
 	ApprovalType   string // e.g. "payment-voucher-list" or "payment-list-second"
 	DocumentNumber string
-	Action         string  // HistoryActionApprove or HistoryActionCancel
+	Action         string  // one of the HistoryAction constants
 	Reason         *string // optional
 	UserID         uint64
 	Username       string

@@ -47,7 +47,9 @@ var dateTimePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`
 // @Success 200 {object} map[string]interface{}
 // @Failure 403 {object} map[string]interface{}
 // @Router /approval/costings [get]
-func ListCostingsForApproval(c *gin.Context) { listMarketingDocuments(c, models.CostingApproval) }
+func ListCostingsForApproval(c *gin.Context) {
+	listMarketingDocuments(c, models.CostingApproval, false)
+}
 
 // ListBomsForApproval godoc
 // @Summary BOMs of the NDS Approval Center.
@@ -67,7 +69,7 @@ func ListCostingsForApproval(c *gin.Context) { listMarketingDocuments(c, models.
 // @Success 200 {object} map[string]interface{}
 // @Failure 403 {object} map[string]interface{}
 // @Router /approval/boms [get]
-func ListBomsForApproval(c *gin.Context) { listMarketingDocuments(c, models.BomApproval) }
+func ListBomsForApproval(c *gin.Context) { listMarketingDocuments(c, models.BomApproval, false) }
 
 // DecideCostings godoc
 // @Summary Approve, Return to Staff or Cancel Costings.
@@ -103,6 +105,7 @@ func DecideBoms(c *gin.Context) { decideMarketingDocuments(c, models.BomApproval
 // @Success 200 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/costings/{id}/timeline [get]
+// @Router /approval/costing-unlocks/{id}/timeline [get]
 func GetCostingTimeline(c *gin.Context) { marketingTimeline(c, models.CostingApproval) }
 
 // GetBomTimeline godoc
@@ -115,17 +118,21 @@ func GetCostingTimeline(c *gin.Context) { marketingTimeline(c, models.CostingApp
 // @Success 200 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Router /approval/boms/{id}/timeline [get]
+// @Router /approval/bom-unlocks/{id}/timeline [get]
 func GetBomTimeline(c *gin.Context) { marketingTimeline(c, models.BomApproval) }
 
-func listMarketingDocuments(c *gin.Context, kind models.MarketingDocumentKind) {
+// listMarketingDocuments answers one page of the Approval table, or of the Request Unlock table when unlockRequests
+// is true (status is then not used).
+func listMarketingDocuments(c *gin.Context, kind models.MarketingDocumentKind, unlockRequests bool) {
 	db := c.MustGet("db_marketing").(*gorm.DB)
 
 	filter := models.MarketingListFilter{
-		Status:      strings.TrimSpace(c.Query("status")),
-		Keyword:     strings.TrimSpace(c.Query("keyword")),
-		Page:        1,
-		PerPage:     20,
-		PerDocument: c.Query("per_document") == "true",
+		Status:         strings.TrimSpace(c.Query("status")),
+		Keyword:        strings.TrimSpace(c.Query("keyword")),
+		Page:           1,
+		PerPage:        20,
+		PerDocument:    c.Query("per_document") == "true",
+		UnlockRequests: unlockRequests,
 	}
 	switch sort := strings.TrimSpace(c.DefaultQuery("sort", "newest")); sort {
 	case "newest":
@@ -135,7 +142,7 @@ func listMarketingDocuments(c *gin.Context, kind models.MarketingDocumentKind) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "sort must be newest or oldest"})
 		return
 	}
-	if filter.Status != "" && !slices.Contains(models.MarketingStatuses, filter.Status) {
+	if !unlockRequests && filter.Status != "" && !slices.Contains(models.MarketingStatuses, filter.Status) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Unknown status: " + filter.Status})
 		return
 	}
@@ -190,7 +197,7 @@ func decideMarketingDocuments(c *gin.Context, kind models.MarketingDocumentKind)
 	}
 
 	now := time.Now().In(jakartaLocation)
-	approver := models.MarketingApprover{ID: int64(user.ID), Username: user.Username}
+	approver := models.MarketingApprover{ID: int64(user.ID), Username: user.Username, Name: user.Name}
 	results, err := kind.Decide(db, input.IDs, input.Action, input.Note, input.SeenAt, approver, now)
 	if actionError, ok := models.IsActionError(err); ok {
 		c.JSON(http.StatusBadRequest, gin.H{"error": actionError.Message})

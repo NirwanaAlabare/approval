@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { BackButton, StickyBackButton } from '@/components/BackLink'
-import { CalendarIcon, CheckIcon, FileTextIcon, SearchIcon, UndoIcon, XIcon } from '@/components/icons'
+import { CalendarIcon, CheckIcon, FileTextIcon, SearchIcon, UndoIcon, UnlockIcon, XIcon } from '@/components/icons'
 import {
   formatDate,
   formatDateTime,
@@ -139,7 +139,9 @@ function describeLock(approval: MarketingApprovalDefinition, lock: MarketingLock
     case 'locked':
       return `This ${approval.documentName} is approved and locked.`
     case 'requested':
-      return `Unlock requested${lock.requestedAt ? ` on ${formatDateTime(lock.requestedAt)}` : ''}. Waiting for the marketing manager's decision in NDS.`
+      return approval.isUnlock
+        ? `Unlock requested${lock.requestedAt ? ` on ${formatDateTime(lock.requestedAt)}` : ''}. Unlock it so the staff can change this ${approval.documentName}.`
+        : `Unlock requested${lock.requestedAt ? ` on ${formatDateTime(lock.requestedAt)}` : ''}. Waiting for the marketing manager's decision in NDS.`
     case 'unlocked':
       return `Unlocked${lock.unlockedAt ? ` since ${formatDateTime(lock.unlockedAt)}` : ''}. After the staff saves it, it needs to be approved again.`
     case 'submitted':
@@ -152,7 +154,8 @@ function describeLock(approval: MarketingApprovalDefinition, lock: MarketingLock
 /**
  * Detail satu Costing / BOM dengan tampilan detail antrean Finance: di tablet dan PC panel dari kanan, di HP halaman
  * penuh. Isinya data halaman detail NDS (dihitung backend dengan rumus NDS) dalam beberapa tab, dengan pencarian
- * baris, dan Cancel / Return / Approve kalau dokumennya Awaiting Approval. Escape menutup detail.
+ * baris, dan Cancel / Return / Approve kalau dokumennya Awaiting Approval; di menu unlock alasan request dan Unlock
+ * selama request-nya masih menunggu. Escape menutup detail.
  * Pasang dengan key={documentId} supaya data dan tab kembali ke awal setiap dokumen lain dibuka.
  */
 export function MarketingDocumentDetail({
@@ -204,12 +207,21 @@ export function MarketingDocumentDetail({
       ? headerFromBom(bom, listDocument)
       : headerFromList(listDocument)
   const status = header?.status ?? null
-  const canDecide = status === 'awaiting'
+  const lock = costing?.costing.lock ?? bom?.lock
+  // Menu unlock: bisa di-unlock selama request-nya menunggu (dari detail; sebelum detail datang, dari baris daftar).
+  const canDecide = approval.isUnlock
+    ? lock
+      ? lock.state === 'requested'
+      : listDocument?.unlockPending === true
+    : status === 'awaiting'
   const number = header?.number ?? '…'
-  const waitingSince = listDocument?.waitingSince ?? null
+  // Menunggu approval sejak terakhir disimpan; di menu unlock sejak request unlock.
+  const waitingSince = approval.isUnlock
+    ? (listDocument?.unlockRequestedAt ?? lock?.requestedAt ?? null)
+    : (listDocument?.waitingSince ?? null)
+  const waitingLabel = approval.isUnlock ? 'Unlock asked' : 'Waiting since'
   const waitingSeverity = getWaitingSeverity(waitingSince)
   const isLate = canDecide && waitingSeverity === 'overdue'
-  const lock = costing?.costing.lock ?? bom?.lock
   const lockMessage = describeLock(approval, lock)
   const imageCount = costing?.imageCount ?? bom?.imageCount ?? 0
   const note = listDocument?.status === 'return' || listDocument?.status === 'cancel' ? listDocument.note : null
@@ -282,6 +294,12 @@ export function MarketingDocumentDetail({
         </p>
       )}
       {lockMessage && <p className="alert mkt-detail-alert mkt-lock-alert">{lockMessage}</p>}
+      {approval.isUnlock && canDecide && listDocument?.unlockReason && (
+        <p className="alert alert-warning mkt-detail-alert">
+          <b>Unlock reason:</b> {listDocument.unlockReason}
+          {listDocument.unlockRequestedBy && ` (asked by ${listDocument.unlockRequestedBy})`}
+        </p>
+      )}
       {bom && bom.staleChanges.length > 0 && (
         <div className="alert alert-warning mkt-detail-alert">
           <b>The BOM needs an update:</b> the Sales Order or Costing changed after the BOM was saved.
@@ -400,7 +418,7 @@ export function MarketingDocumentDetail({
                 />
               ) : (
                 <Fact
-                  label={canDecide ? 'Waiting since' : `${approval.documentName} date`}
+                  label={canDecide ? waitingLabel : `${approval.documentName} date`}
                   value={canDecide && waitingSince ? formatDate(waitingSince) : formatDate(header?.date ?? null)}
                   subline={canDecide ? waitingLine : header?.salesOrder && `SO ${header.salesOrder}`}
                 />
@@ -438,7 +456,12 @@ export function MarketingDocumentDetail({
               Press <kbd>Esc</kbd> to close
             </span>
             <span className="spacer" />
-            {canDecide ? (
+            {canDecide && approval.isUnlock ? (
+              <button type="button" className="button button-unlock" onClick={() => requestAction('unlock')}>
+                <UnlockIcon size={16} />
+                Unlock {approval.documentName}
+              </button>
+            ) : canDecide ? (
               <>
                 <button type="button" className="button button-danger-soft" onClick={() => requestAction('cancel')}>
                   <XIcon size={16} />
@@ -530,15 +553,36 @@ export function MarketingDocumentDetail({
 
       {canDecide && (
         <footer className="pvl-detail-actions mkt-detail-actions">
-          <button type="button" className="approval-action-button is-cancel" onClick={() => requestAction('cancel')}>
-            Cancel
-          </button>
-          <button type="button" className="approval-action-button is-return" onClick={() => requestAction('return')}>
-            Return
-          </button>
-          <button type="button" className="approval-action-button is-approve" onClick={() => requestAction('approve')}>
-            Approve
-          </button>
+          {approval.isUnlock ? (
+            <button type="button" className="approval-action-button is-unlock" onClick={() => requestAction('unlock')}>
+              <UnlockIcon size={18} />
+              Unlock {approval.documentName}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="approval-action-button is-cancel"
+                onClick={() => requestAction('cancel')}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="approval-action-button is-return"
+                onClick={() => requestAction('return')}
+              >
+                Return
+              </button>
+              <button
+                type="button"
+                className="approval-action-button is-approve"
+                onClick={() => requestAction('approve')}
+              >
+                Approve
+              </button>
+            </>
+          )}
         </footer>
       )}
     </section>

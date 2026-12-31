@@ -1,6 +1,6 @@
 import { backendApi } from '@/lib/backendApi'
 
-import type { MarketingApprovalDefinition } from '../marketingApprovals'
+import { MARKETING_STATUS_TABS, type MarketingApprovalDefinition } from '../marketingApprovals'
 import type {
   BomDetail,
   CostingDetail,
@@ -10,11 +10,23 @@ import type {
   MarketingDocumentPage,
   MarketingDocumentPageResponseFromBackend,
   MarketingListQuery,
+  MarketingStatus,
   MarketingTimelineEntry,
   MarketingTimelineResponseFromBackend,
 } from '../types'
 
-/** Satu halaman daftar Costing / BOM (satu baris per dokumen), dan jumlah dokumen per status. */
+/** Angka per status dengan semua status terisi (status yang tidak dikirim backend = 0). */
+function countsOfEveryStatus(counts: Partial<Record<MarketingStatus, number>>): Record<MarketingStatus, number> {
+  return Object.fromEntries(MARKETING_STATUS_TABS.map((tab) => [tab.id, counts[tab.id] ?? 0])) as Record<
+    MarketingStatus,
+    number
+  >
+}
+
+/**
+ * Satu halaman daftar Costing / BOM (satu baris per dokumen), dan jumlah dokumen per status. Di menu unlock: dokumen
+ * yang request unlock-nya menunggu (status tidak dipakai).
+ */
 export async function fetchMarketingDocuments(
   approval: MarketingApprovalDefinition,
   query: MarketingListQuery,
@@ -53,31 +65,42 @@ export async function fetchMarketingDocuments(
       productItems: document.product_items,
       status: document.status,
       unlockPending: document.unlock_pending,
+      unlockReason: document.unlock_reason,
+      unlockRequestedBy: document.unlock_requested_by,
+      unlockRequestedAt: document.unlock_requested_at,
       waitingSince: document.waiting_since,
       note: document.note,
     })),
     totalRows: data.total_rows,
-    statusCounts: data.status_counts,
-    statusTotals: data.status_totals,
+    statusCounts: countsOfEveryStatus(data.status_counts),
+    statusTotals: countsOfEveryStatus(data.status_totals),
     oldestAwaiting: data.oldest_awaiting && {
       number: data.oldest_awaiting.number,
       waitingSince: data.oldest_awaiting.waiting_since,
+    },
+    requestTotal: data.request_total,
+    oldestRequest: data.oldest_request && {
+      number: data.oldest_request.number,
+      waitingSince: data.oldest_request.waiting_since,
     },
     seenAt: data.seen_at,
   }
 }
 
-/** Approve / Return to Staff / Cancel; hasilnya per dokumen. */
+/** Approve / Return to Staff / Cancel, atau Unlock di menu unlock; hasilnya per dokumen. */
 export async function decideMarketingDocuments(
   approval: MarketingApprovalDefinition,
   input: { ids: number[]; action: MarketingAction; note: string; seenAt: string },
 ): Promise<MarketingDecisionResult[]> {
-  const response = await backendApi.post<MarketingDecisionResponseFromBackend>(`${approval.apiPath}/decide`, {
-    ids: input.ids,
-    action: input.action,
-    note: input.note,
-    seen_at: input.seenAt,
-  })
+  const response =
+    input.action === 'unlock'
+      ? await backendApi.post<MarketingDecisionResponseFromBackend>(`${approval.apiPath}/unlock`, { ids: input.ids })
+      : await backendApi.post<MarketingDecisionResponseFromBackend>(`${approval.apiPath}/decide`, {
+          ids: input.ids,
+          action: input.action,
+          note: input.note,
+          seen_at: input.seenAt,
+        })
   return response.data.data.map((result) => ({
     id: result.id,
     number: result.number,

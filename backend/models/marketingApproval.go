@@ -18,6 +18,9 @@ import (
 // The writes are the ones NDS makes (costings / bom: approval, approved_by, approved_at; process_logs), with the same
 // texts, so NDS shows the same status and timeline. Signalbit is not written: NDS sends data there with its own Sync
 // button, not on approval.
+//
+// The same page has the Request Unlock tables (Buka Kunci Costing / BOM): approved documents the staff asked to unlock.
+// They are separate menus here (Costing Unlock, BOM Unlock); Unlock writes what NDS writes (ApprovalService::unlock).
 
 // MarketingDocumentKind describes Costing or BOM. Table and column names come only from the definitions below, never
 // from a request, so they may be written into the SQL text.
@@ -26,6 +29,8 @@ type MarketingDocumentKind struct {
 	ID string
 	// Code of the menu (approval_menus.code) that gives access to this approval.
 	MenuCode string
+	// Code of the menu that gives access to the unlock requests of this kind.
+	UnlockMenuCode string
 	// As NDS writes it in process_logs notes: "Costing" or "BOM".
 	Label string
 	// In messages to the approver and the history (approval database).
@@ -41,6 +46,7 @@ type MarketingDocumentKind struct {
 var CostingApproval = MarketingDocumentKind{
 	ID:             "costing",
 	MenuCode:       "costing-approval",
+	UnlockMenuCode: "costing-unlock",
 	Label:          "Costing",
 	Name:           "Costing",
 	PluralName:     "Costings",
@@ -54,6 +60,7 @@ var CostingApproval = MarketingDocumentKind{
 var BomApproval = MarketingDocumentKind{
 	ID:             "bom",
 	MenuCode:       "bom-approval",
+	UnlockMenuCode: "bom-unlock",
 	Label:          "BOM",
 	Name:           "BOM",
 	PluralName:     "BOMs",
@@ -308,8 +315,12 @@ type MarketingDocument struct {
 	ProductGroup *string  `json:"product_group"`
 	ProductItems *string  `json:"product_items" gorm:"column:product_item"`
 	Status       string   `json:"status" gorm:"column:approval_status"`
-	// An unlock request is waiting (decided in NDS).
-	UnlockPending bool `json:"unlock_pending"`
+	// An unlock request is waiting, and that request: its reason, who asked (NDS username) and when
+	// (YYYY-MM-DD HH:MM:SS).
+	UnlockPending     bool    `json:"unlock_pending"`
+	UnlockReason      *string `json:"unlock_reason" gorm:"column:reason"`
+	UnlockRequestedBy *string `json:"unlock_requested_by" gorm:"column:requested_by"`
+	UnlockRequestedAt *string `json:"unlock_requested_at" gorm:"column:requested_at"`
 	// Last time the document was saved (YYYY-MM-DD HH:MM:SS): for an Awaiting Approval document, since when it waits.
 	WaitingSince *string `json:"waiting_since"`
 	// The latest Return to Staff / Cancel note (process_logs).
@@ -329,6 +340,9 @@ type MarketingListFilter struct {
 	PerDocument bool
 	// Oldest first (id ascending) instead of newest first.
 	OldestFirst bool
+	// Only the documents with a waiting unlock request (Request Unlock table), ordered by the time of the request;
+	// Status is not used.
+	UnlockRequests bool
 }
 
 // MarketingDocumentPage is one page of rows, the number of documents per status (with the same filters) and the time
@@ -343,7 +357,11 @@ type MarketingDocumentPage struct {
 	StatusTotals map[string]int64 `json:"status_totals"`
 	// The document that waits for approval the longest (without the search and dates); null when none waits.
 	OldestAwaiting *MarketingOldestAwaiting `json:"oldest_awaiting"`
-	SeenAt         string                   `json:"seen_at"`
+	// Unlock requests only: the number of documents with a waiting request and the oldest request (without the search
+	// and dates). StatusCounts and StatusTotals are not counted then.
+	RequestTotal  int64                    `json:"request_total"`
+	OldestRequest *MarketingOldestAwaiting `json:"oldest_request"`
+	SeenAt        string                   `json:"seen_at"`
 }
 
 // MarketingOldestAwaiting is the number of a document waiting for approval and since when it waits.
@@ -384,13 +402,19 @@ func whereFilters(filter MarketingListFilter) (string, []any) {
 // ListDocuments reads one page of the Approval Costing / Approval BOM table (NDS: ApprovalCenterService::documents),
 // newest first. now is the current time in Asia/Jakarta, "YYYY-MM-DD HH:MM:SS".
 func (k MarketingDocumentKind) ListDocuments(db *gorm.DB, filter MarketingListFilter, now string) (MarketingDocumentPage, error) {
-	page := MarketingDocumentPage{Page: filter.Page, PerPage: filter.PerPage, SeenAt: now, StatusCounts: map[string]int64{}}
+	page := MarketingDocumentPage{
+		Page: filter.Page, PerPage: filter.PerPage, SeenAt: now,
+		StatusCounts: map[string]int64{}, StatusTotals: map[string]int64{},
+	}
 	ready, err := k.unlockReady(db)
 	if err != nil {
 		return page, err
 	}
 	from := "(" + k.documentSQL(ready) + ") a"
 	where, values := whereFilters(filter)
+	if filter.UnlockRequests {
+		where = "a.unlock_pending = 1 AND " + where
+	}
 
 	countPerStatus := func(where string, values []any) (map[string]int64, error) {
 		var counts []struct {
@@ -408,25 +432,43 @@ func (k MarketingDocumentKind) ListDocuments(db *gorm.DB, filter MarketingListFi
 		}
 		return perStatus, err
 	}
-	if page.StatusCounts, err = countPerStatus(where, values); err != nil {
-		return page, err
-	}
-	if page.StatusTotals, err = countPerStatus("1 = 1", nil); err != nil {
-		return page, err
-	}
-	var oldest []MarketingOldestAwaiting
-	if err := db.Raw(`SELECT a.doc_no, DATE_FORMAT(a.waiting_since, '%Y-%m-%d %H:%i:%s') AS waiting_since
-		FROM `+from+`
-		WHERE a.approval_status = ? AND a.waiting_since IS NOT NULL
-		ORDER BY a.waiting_since, a.id
-		LIMIT 1`, MarketingStatusAwaiting).Scan(&oldest).Error; err != nil {
-		return page, err
-	}
-	if len(oldest) > 0 {
-		page.OldestAwaiting = &oldest[0]
+	if filter.UnlockRequests {
+		if err := db.Raw(`SELECT COUNT(DISTINCT a.id) FROM ` + from + ` WHERE a.unlock_pending = 1`).
+			Scan(&page.RequestTotal).Error; err != nil {
+			return page, err
+		}
+		var oldest []MarketingOldestAwaiting
+		if err := db.Raw(`SELECT a.doc_no, DATE_FORMAT(a.requested_at, '%Y-%m-%d %H:%i:%s') AS waiting_since
+			FROM ` + from + `
+			WHERE a.unlock_pending = 1 AND a.requested_at IS NOT NULL
+			ORDER BY a.requested_at, a.id
+			LIMIT 1`).Scan(&oldest).Error; err != nil {
+			return page, err
+		}
+		if len(oldest) > 0 {
+			page.OldestRequest = &oldest[0]
+		}
+	} else {
+		if page.StatusCounts, err = countPerStatus(where, values); err != nil {
+			return page, err
+		}
+		if page.StatusTotals, err = countPerStatus("1 = 1", nil); err != nil {
+			return page, err
+		}
+		var oldest []MarketingOldestAwaiting
+		if err := db.Raw(`SELECT a.doc_no, DATE_FORMAT(a.waiting_since, '%Y-%m-%d %H:%i:%s') AS waiting_since
+			FROM `+from+`
+			WHERE a.approval_status = ? AND a.waiting_since IS NOT NULL
+			ORDER BY a.waiting_since, a.id
+			LIMIT 1`, MarketingStatusAwaiting).Scan(&oldest).Error; err != nil {
+			return page, err
+		}
+		if len(oldest) > 0 {
+			page.OldestAwaiting = &oldest[0]
+		}
 	}
 
-	if slices.Contains(MarketingStatuses, filter.Status) {
+	if !filter.UnlockRequests && slices.Contains(MarketingStatuses, filter.Status) {
 		where += " AND a.approval_status = ?"
 		values = append(values, filter.Status)
 	}
@@ -446,9 +488,13 @@ func (k MarketingDocumentKind) ListDocuments(db *gorm.DB, filter MarketingListFi
 			DATE_FORMAT(a.doc_date, '%Y-%m-%d') AS doc_date,
 			DATE_FORMAT(a.deldate, '%Y-%m-%d') AS deldate,
 			a.kpno, a.market, a.qty, a.buyer, a.brand, a.styleno, a.cfm_price, a.currency, a.product_group,
-			a.product_item, a.approval_status, a.unlock_pending,
+			a.product_item, a.approval_status, a.unlock_pending, a.reason, a.requested_by,
+			DATE_FORMAT(a.requested_at, '%Y-%m-%d %H:%i:%s') AS requested_at,
 			DATE_FORMAT(a.waiting_since, '%Y-%m-%d %H:%i:%s') AS waiting_since`
 	groupAndOrder := `ORDER BY a.id ` + direction + `, a.so_id ` + direction
+	if filter.UnlockRequests {
+		groupAndOrder = `ORDER BY a.requested_at ` + direction + `, a.id ` + direction + `, a.so_id ` + direction
+	}
 	if filter.PerDocument {
 		// Satu baris per dokumen: kolom SO digabung; kolom lain sama di semua baris dokumen itu.
 		columns = `a.id, MIN(a.id_costing) AS id_costing, MIN(a.costing_no) AS costing_no, MIN(a.so_id) AS so_id,
@@ -462,8 +508,13 @@ func (k MarketingDocumentKind) ListDocuments(db *gorm.DB, filter MarketingListFi
 			MIN(a.cfm_price) AS cfm_price, MIN(a.currency) AS currency, MIN(a.product_group) AS product_group,
 			MIN(a.product_item) AS product_item,
 			MIN(a.approval_status) AS approval_status, MAX(a.unlock_pending) AS unlock_pending,
+			MIN(a.reason) AS reason, MIN(a.requested_by) AS requested_by,
+			DATE_FORMAT(MIN(a.requested_at), '%Y-%m-%d %H:%i:%s') AS requested_at,
 			DATE_FORMAT(MIN(a.waiting_since), '%Y-%m-%d %H:%i:%s') AS waiting_since`
 		groupAndOrder = `GROUP BY a.id ORDER BY a.id ` + direction
+		if filter.UnlockRequests {
+			groupAndOrder = `GROUP BY a.id ORDER BY MIN(a.requested_at) ` + direction + `, a.id ` + direction
+		}
 	}
 
 	page.Documents = []MarketingDocument{}
@@ -520,6 +571,23 @@ func (k MarketingDocumentKind) AwaitingSince(db *gorm.DB) ([]string, error) {
 	return dates, err
 }
 
+// UnlockRequestedSince is, per document with a waiting unlock request, the time of that request
+// (YYYY-MM-DD HH:MM:SS), oldest first: the number of requests and the dates the Modules page counts late and new ones
+// from.
+func (k MarketingDocumentKind) UnlockRequestedSince(db *gorm.DB) ([]string, error) {
+	ready, err := k.unlockReady(db)
+	if err != nil || !ready {
+		return []string{}, err
+	}
+	dates := []string{}
+	err = db.Raw(`SELECT DATE_FORMAT(MIN(a.requested_at), '%Y-%m-%d %H:%i:%s') AS requested_at
+		FROM (` + k.documentSQL(ready) + `) a
+		WHERE a.unlock_pending = 1
+		GROUP BY a.id
+		ORDER BY requested_at`).Scan(&dates).Error
+	return dates, err
+}
+
 // latestNotes are the latest Return to Staff / Cancel note per document (NDS: ApprovalService::latestNotes).
 func (k MarketingDocumentKind) latestNotes(db *gorm.DB, ids []int64) (map[int64]*string, error) {
 	notes := map[int64]*string{}
@@ -540,10 +608,12 @@ func (k MarketingDocumentKind) latestNotes(db *gorm.DB, ids []int64) (map[int64]
 }
 
 // MarketingApprover is the signed-in user who decides: the NDS user (laravel_nds.users), whose id NDS writes in
-// approved_by and process_logs.action_by, and whose username it writes in the notes.
+// approved_by and process_logs.action_by, and whose username it writes in the notes. Unlock writes the name
+// (else the username) in the approved_by of the unlock table.
 type MarketingApprover struct {
 	ID       int64
 	Username string
+	Name     string
 }
 
 // MarketingDecisionResult is what happened to one document of a decision.
@@ -663,6 +733,83 @@ func (k MarketingDocumentKind) Decide(
 			if err := k.log(tx, result.ID, "ready", "", "", readyNote, nil, at); err != nil {
 				return err
 			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+// Unlock opens the documents whose unlock request is waiting (NDS: ApprovalService::unlock), in one transaction like
+// NDS: the waiting request becomes A with today's unlock date, the approver's name and the time, and the timeline
+// gets "unlocked". NDS checks nothing else. A document without a waiting request comes back with the reason.
+// now is the current time in Asia/Jakarta.
+func (k MarketingDocumentKind) Unlock(
+	db *gorm.DB, ids []int64, approver MarketingApprover, now time.Time,
+) ([]MarketingDecisionResult, error) {
+	// NDS: array_unique(array_map('intval', $ids)), in the order they were sent.
+	ids = uniqueIDs(ids)
+	at := now.Format("2006-01-02 15:04:05")
+	// NDS userName(): name, else username; the column is 50 characters wide.
+	approvedBy := strings.TrimSpace(approver.Name)
+	if approvedBy == "" {
+		approvedBy = approver.Username
+	}
+	if runes := []rune(approvedBy); len(runes) > 50 {
+		approvedBy = string(runes[:50])
+	}
+
+	results := []MarketingDecisionResult{}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		ready, err := k.unlockReady(tx)
+		if err != nil {
+			return err
+		}
+		if !ready {
+			return ActionError{Message: "Unlock is not active yet: the " + k.UnlockTable + " table does not exist in NDS"}
+		}
+		var documents []struct {
+			ID     int64
+			Number string
+		}
+		if err := tx.Raw(`SELECT x.id, x.`+k.NumberColumn+` AS number FROM `+k.Table+` x WHERE x.id IN ?`, ids).
+			Scan(&documents).Error; err != nil {
+			return err
+		}
+		numbers := map[int64]string{}
+		for _, document := range documents {
+			numbers[document.ID] = document.Number
+		}
+
+		for _, id := range ids {
+			number, exists := numbers[id]
+			if !exists {
+				results = append(results, MarketingDecisionResult{ID: id, Message: k.Name + " not found"})
+				continue
+			}
+			result := MarketingDecisionResult{ID: id, Number: number}
+			update := tx.Exec(`UPDATE `+k.UnlockTable+`
+				SET status = ?, unlock_date = ?, approved_by = ?, approved_at = ?
+				WHERE `+k.UnlockIDColumn+` = ? AND status = ?`,
+				unlockApproved, now.Format("2006-01-02"), approvedBy, at, id, unlockWaiting)
+			if update.Error != nil {
+				return update.Error
+			}
+			if update.RowsAffected == 0 {
+				result.Message = "There is no waiting unlock request any more (it was cancelled or already unlocked)"
+				results = append(results, result)
+				continue
+			}
+			if err := k.log(tx, id, "unlocked", MarketingStatusApproved, MarketingStatusUnlocked,
+				k.Label+" "+number+" di-unlock sampai disimpan (setelah Save menunggu approval lagi).",
+				&approver.ID, at); err != nil {
+				return err
+			}
+			result.Success = true
+			result.Message = "Unlocked"
+			results = append(results, result)
 		}
 		return nil
 	})

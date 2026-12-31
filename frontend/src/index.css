@@ -1026,6 +1026,11 @@ h2 {
   gap: 12px;
 }
 
+/* Dua kotak angka saja (menu unlock): tetap selebar kotak tiga kolom, tidak melebar. */
+.hero-stats.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .hero-stat {
   display: flex;
   flex-direction: column;
@@ -6560,6 +6565,11 @@ html[data-page-transition='back']::view-transition-new(page) {
   color: #8a5300;
 }
 
+/* Menu unlock: alasan request unlock dan peminta. */
+.pvl-card-description.mkt-row-note.is-unlock {
+  color: #1d4f86;
+}
+
 /* Status dokumen di tab selain Awaiting Approval (pengganti label lama menunggu). */
 .pvl-card-age.mkt-status-badge {
   color: var(--color-text-soft);
@@ -6629,6 +6639,21 @@ html[data-page-transition='back']::view-transition-new(page) {
   color: #ffffff;
   background: linear-gradient(135deg, #8a6cf0, #6043c4);
   box-shadow: 0 10px 20px -10px rgba(96, 67, 196, 0.85);
+}
+
+/* Unlock (menu Costing Unlock / BOM Unlock): biru, sama dengan warna status Unlocked. */
+.approval-action-button.is-unlock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(90deg, #2f7fd6, #1d5fa8);
+}
+
+.button-unlock {
+  color: #ffffff;
+  background: linear-gradient(135deg, #3f8fe6, #1d5fa8);
+  box-shadow: 0 10px 20px -10px rgba(29, 95, 168, 0.85);
 }
 
 /* ----- Isi detail ----- */

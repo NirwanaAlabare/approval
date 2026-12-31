@@ -241,6 +241,22 @@ func GetApprovalOverview(c *gin.Context) {
 			return
 		}
 	}
+	// Costing Unlock and BOM Unlock: the number of waiting unlock requests and since when each waits (requested).
+	for _, kind := range models.MarketingApprovalKinds {
+		if !slices.Contains(menus, kind.UnlockMenuCode) {
+			queues[kind.UnlockMenuCode] = gin.H{"has_access": false}
+			continue
+		}
+		since, err := kind.UnlockRequestedSince(marketingDB)
+		if err != nil {
+			log.Printf("counting the unlock requests of %s failed: %v", kind, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
+		queues[kind.UnlockMenuCode] = gin.H{"has_access": true, "summary": gin.H{
+			"waiting_count": len(since), "payment_voucher_count": 0, "waiting_since_dates": since,
+		}}
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": gin.H{"queues": queues}})
 }

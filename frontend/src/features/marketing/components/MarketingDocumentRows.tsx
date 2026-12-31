@@ -21,8 +21,10 @@ export type MarketingRowLayout = 'stacked' | 'row'
 
 interface MarketingDocumentRowsProperties {
   approval: MarketingApprovalDefinition
-  /** Status tab yang tampil: hanya Awaiting Approval yang bisa dipilih (Approve / Return / Cancel). */
+  /** Status tab yang tampil (tidak dipakai di menu unlock). */
   status: MarketingStatus
+  /** true kalau dokumennya bisa dipilih: tab Awaiting Approval (Approve / Return / Cancel) atau menu unlock. */
+  canSelect: boolean
   documents: MarketingDocument[]
   selectedIds: number[]
   /** true kalau ada dokumen yang dipilih (di halaman mana pun). */
@@ -44,11 +46,13 @@ function describe(approval: MarketingApprovalDefinition, document: MarketingDocu
 /**
  * Daftar Costing / BOM dengan tampilan antrean Finance. Klik untuk membuka detail. Di tab Awaiting Approval beberapa
  * dokumen bisa dipilih: di HP tekan lama kartunya, di tablet dan PC centang kotak di kirinya. Garis di kiri menurut
- * lama menunggu (hanya Awaiting Approval); tab lain menampilkan statusnya.
+ * lama menunggu (hanya Awaiting Approval); tab lain menampilkan statusnya. Di menu unlock lama menunggu dihitung dari
+ * waktu request unlock, dan alasan serta peminta tampil di bawah nomornya.
  */
 export function MarketingDocumentRows({
   approval,
   status,
+  canSelect,
   documents,
   selectedIds,
   isSelecting,
@@ -58,7 +62,6 @@ export function MarketingDocumentRows({
   onSelect,
   onOpen,
 }: MarketingDocumentRowsProperties) {
-  const canSelect = status === 'awaiting'
   const { pressHandlers, clickFollowsLongPress, clickCheckbox } = useLongPressSelection(onSelect)
 
   function clickCard(document: MarketingDocument) {
@@ -78,7 +81,9 @@ export function MarketingDocumentRows({
 
   const items = documents.map((document) => {
     const isSelected = selectedIds.includes(document.id)
-    const waitingSeverity = getWaitingSeverity(document.waitingSince)
+    // Menunggu approval sejak terakhir disimpan; di menu unlock sejak request unlock.
+    const waitingSince = approval.isUnlock ? document.unlockRequestedAt : document.waitingSince
+    const waitingSeverity = getWaitingSeverity(waitingSince)
     const isLate = waitingSeverity === 'overdue'
     const cardClassName = [
       'pvl-card',
@@ -98,6 +103,12 @@ export function MarketingDocumentRows({
         {hasNote && (
           <p className="pvl-card-description mkt-row-note">
             <b>Note:</b> {document.note}
+          </p>
+        )}
+        {approval.isUnlock && (
+          <p className="pvl-card-description mkt-row-note is-unlock">
+            <b>Reason:</b> {document.unlockReason || '-'}
+            {document.unlockRequestedBy && <span> · asked by {document.unlockRequestedBy}</span>}
           </p>
         )}
       </>
@@ -139,9 +150,9 @@ export function MarketingDocumentRows({
     )
 
     const stateBadge =
-      document.status === 'awaiting' ? (
+      approval.isUnlock || document.status === 'awaiting' ? (
         <span className={`pvl-card-age is-${waitingSeverity}`}>
-          {isLate ? `Late · ${getWaitingDays(document.waitingSince)}d` : formatWaitingTime(document.waitingSince)}
+          {isLate ? `Late · ${getWaitingDays(waitingSince)}d` : formatWaitingTime(waitingSince)}
         </span>
       ) : (
         <span className={`pvl-card-age mkt-status-badge is-${document.status}`}>
@@ -258,7 +269,7 @@ function MarketingRowsHeader({ approval, status }: { approval: MarketingApproval
       <span className="pvl-rows-wide-only">Due date</span>
       <span className="pvl-rows-wide-only">Qty</span>
       <span className="is-right">Confirm price</span>
-      <span className="is-center">{status === 'awaiting' ? 'Waiting' : 'Status'}</span>
+      <span className="is-center">{approval.isUnlock || status === 'awaiting' ? 'Waiting' : 'Status'}</span>
       <span />
     </div>
   )
