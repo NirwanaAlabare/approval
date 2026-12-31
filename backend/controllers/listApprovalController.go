@@ -220,6 +220,21 @@ func GetApprovalOverview(c *gin.Context) {
 		}
 		queues[kind.MenuCode] = gin.H{"has_access": true, "summary": overview}
 	}
+	// General Request (NDS Purchasing): the requests waiting for this user's decision and since when each waits
+	// (last change, set when the request was submitted).
+	if !slices.Contains(menus, models.GeneralRequestApprovalMenuCode) {
+		queues[models.GeneralRequestApprovalMenuCode] = gin.H{"has_access": false}
+	} else {
+		since, err := models.GeneralRequestsWaitingSince(marketingDB, user.Username)
+		if err != nil {
+			log.Printf("counting the General Requests waiting for %q failed: %v", user.Username, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load the approval overview"})
+			return
+		}
+		queues[models.GeneralRequestApprovalMenuCode] = gin.H{"has_access": true, "summary": gin.H{
+			"waiting_count": len(since), "payment_voucher_count": 0, "waiting_since_dates": since,
+		}}
+	}
 	// Costing and BOM (NDS Approval Center): the number waiting for approval and since when each waits
 	// (last saved), for the late and new counts.
 	for _, kind := range models.MarketingApprovalKinds {

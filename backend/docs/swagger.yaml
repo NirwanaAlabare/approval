@@ -42,6 +42,33 @@ definitions:
     required:
     - numbers
     type: object
+  controllers.GeneralRequestApproveInput:
+    properties:
+      ids:
+        example:
+        - 12
+        items:
+          type: integer
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - ids
+    type: object
+  controllers.GeneralRequestRejectInput:
+    properties:
+      id:
+        example: 12
+        type: integer
+      reason:
+        description: Optional, saved only in the approval history (NDS has no column
+          for it).
+        example: Not needed this month
+        maxLength: 500
+        type: string
+    required:
+    - id
+    type: object
   controllers.ListActionInput:
     properties:
       pl_numbers:
@@ -1220,6 +1247,98 @@ paths:
       summary: One FTR DP with its PO lines.
       tags:
       - Approval FTR DP
+  /approval/general-requests:
+    get:
+      description: 'Like the NDS General Request approval page: the requests where
+        the signed-in user is approver 1 or 2, every one that waits for approval and
+        the others (not Draft) with a request date in the period, with their items,
+        approvers and the tab they belong to (waiting, approved, rejected, cancelled).
+        Needs the general-request-approval menu turned on in User Role.'
+      parameters:
+      - description: First request date of the period, YYYY-MM-DD (default 30 days
+          ago)
+        example: "2026-12-01"
+        in: query
+        name: from
+        type: string
+      - description: Last request date of the period, YYYY-MM-DD (default today)
+        example: "2026-12-30"
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: List the General Requests of the signed-in approver.
+      tags:
+      - Approval General Request
+  /approval/general-requests/approve:
+    post:
+      description: 'Approves each request on its own (one transaction each) for the
+        signed-in approver and returns a result per request, like NDS: the approver''s
+        approve time is set, and the request goes to Proses PO once every approver
+        approved. Each approved request is added to the approval history.'
+      parameters:
+      - description: Ids of the requests to approve (max 200)
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.GeneralRequestApproveInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Approve General Requests.
+      tags:
+      - Approval General Request
+  /approval/general-requests/reject:
+    post:
+      description: 'Like NDS, a request is rejected one at a time: its status becomes
+        Ditolak. The optional reason is saved in the approval history only.'
+      parameters:
+      - description: Id of the request to reject and an optional reason
+        in: body
+        name: Body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.GeneralRequestRejectInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerToken: []
+      summary: Reject one General Request.
+      tags:
+      - Approval General Request
   /approval/overview:
     get:
       description: 'For the side menu counts. Any signed-in user may call it: per

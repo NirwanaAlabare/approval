@@ -7685,3 +7685,185 @@ html[data-page-transition='back']::view-transition-new(page) {
     margin-left: auto;
   }
 }
+
+/* ---------- Purchasing: General Request (bentuk sama dengan antrean FTR) ---------- */
+
+/* Harga belum diisi pemohon (di daftar dan detail). */
+.gr-no-price {
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.pvl-detail-total .gr-no-price {
+  font-size: 14px;
+  color: #c6d6e8;
+}
+
+/* Tanggal dibutuhkan di header navy detail: merah = sudah lewat, kuning = hari ini sampai 3 hari lagi. */
+.drawer-facts dd > .is-late {
+  font-weight: 700;
+  color: #ffb4ad;
+}
+
+.drawer-facts dd > .is-soon {
+  font-weight: 700;
+  color: #ffd38f;
+}
+
+/* Status Dibatalkan di header navy: abu-abu. */
+.status-pill.gr-status-pill.is-muted,
+.pvl-detail-status.gr-status-pill.is-muted {
+  color: #d5dde8;
+  background: rgba(213, 221, 232, 0.12);
+  border-color: rgba(213, 221, 232, 0.28);
+}
+
+/* Catatan pemohon di atas tabel barang (kuning seperti di NDS). */
+.gr-note {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #7a4b00;
+  white-space: pre-line;
+  background: #fff6e3;
+  border: 1px solid #f3dcaa;
+  border-radius: 12px;
+}
+
+.gr-note b {
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* Tabel barang: kode dan catatan di bawah nama barang; rincian per sub dept satu per baris. */
+.gr-item-table .column-po b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gr-item-table .gr-item-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.gr-item-table .gr-item-note {
+  font-style: italic;
+  color: #6a5a2b;
+}
+
+.gr-item-table .gr-sub-part {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.gr-item-table .gr-sub-part b {
+  color: var(--color-text);
+}
+
+/* Total perkiraan di bawah tabel barang. */
+.gr-items-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  font-weight: 700;
+  color: #16324a;
+  background: #f4f7fb;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.gr-items-total .fact-amounts {
+  display: grid;
+  justify-items: end;
+}
+
+/* Status tiap approver: hijau = sudah approve, kuning = menunggu, abu-abu = tidak memutuskan. */
+.gr-approvers {
+  margin-top: 18px;
+}
+
+.gr-approvers ul {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gr-approver {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.gr-approver-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-text-muted);
+  background: #eef2f7;
+  border-radius: 50%;
+}
+
+.gr-approver.is-approved .gr-approver-icon {
+  color: var(--color-success);
+  background: var(--color-success-background);
+}
+
+.gr-approver.is-waiting .gr-approver-icon {
+  color: #a35f00;
+  background: #fff1d6;
+}
+
+.gr-approver-text {
+  display: grid;
+  min-width: 0;
+}
+
+.gr-approver-text b {
+  font-size: 13.5px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.gr-approver-text small {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* Kotak konfirmasi approve: total perkiraan request yang dipilih. */
+.gr-dialog-total {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* Tablet (panel selebar layar): kolom Sub dept dan Needed pindah ke baris sendiri di bawah nama barang. */
+@media (max-width: 900px) {
+  .data-table.gr-item-table .gr-column-sub,
+  .data-table.gr-item-table .gr-column-needed {
+    display: none;
+  }
+
+  .gr-item-table .cell-subtext.ftr-card-only {
+    display: block;
+  }
+}

@@ -6,6 +6,7 @@ import {
   ClipboardCheckIcon,
   FileStackIcon,
   LayersIcon,
+  PackageIcon,
   PercentIcon,
   SettingsIcon,
   ShieldCheckIcon,
@@ -24,6 +25,7 @@ import {
   type ApprovalOverviewId,
 } from '@/features/approval'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing/marketingApprovals'
+import { GENERAL_REQUEST_APPROVAL } from '@/features/purchasing/generalRequests'
 import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing/purchasingApprovals'
 
 type IconComponent = ComponentType<{ size?: number }>
@@ -193,9 +195,10 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     icon: ShoppingCartIcon,
     color: '#0f7c8c',
     tint: '#e3f3f5',
-    description: 'Approvals of the AP module FTRs. Pick a menu to review what is waiting for you.',
+    description:
+      'Approvals of the AP module FTRs and the NDS General Requests. Pick a menu to review what is waiting for you.',
     searchWords:
-      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier',
+      'purchasing purchase pembelian ftr cbd cash before delivery dp down payment uang muka po purchase order supplier general request permintaan barang gr',
     searchExample: 'CBD',
     sections: [
       {
@@ -215,6 +218,15 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         path: FTR_DP_APPROVAL.pagePath,
         searchWords: 'ftr dp down payment uang muka po supplier',
         approvalQueueId: FTR_DP_APPROVAL.id,
+      },
+      {
+        label: GENERAL_REQUEST_APPROVAL.title,
+        title: GENERAL_REQUEST_APPROVAL.title,
+        description: 'Item requests that chose you as their approver',
+        icon: PackageIcon,
+        path: GENERAL_REQUEST_APPROVAL.pagePath,
+        searchWords: 'general request gr permintaan barang item department departemen pemohon requester',
+        approvalQueueId: GENERAL_REQUEST_APPROVAL.id,
       },
     ],
   },

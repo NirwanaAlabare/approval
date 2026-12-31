@@ -123,3 +123,140 @@ export interface PurchasingActionResponseFromBackend {
   failed_count: number
   data: { number: string; success: boolean; message: string }[]
 }
+
+// ---------------------------------------------------------------------------
+// General Request (NDS Purchasing): request barang yang memilih user ini sebagai approver.
+// ---------------------------------------------------------------------------
+
+/** Tab halaman approval, sama dengan tab NDS: Menunggu Saya, Disetujui, Ditolak, Dibatalkan. */
+export type GeneralRequestTab = 'waiting' | 'approved' | 'rejected' | 'cancelled'
+
+/** Approve bisa banyak sekaligus; reject satu per satu (sama dengan NDS). */
+export type GeneralRequestAction = 'approve' | 'reject'
+
+/** Approver 1 atau 2 yang dipilih pemohon. */
+export interface GeneralRequestApprover {
+  slot: number
+  username: string
+  name: string
+  /** Waktu approve, "YYYY-MM-DD HH:MM:SS"; null selama belum approve (NDS tidak mencatat siapa yang menolak). */
+  approvedAt: string | null
+  isMe: boolean
+}
+
+/** Satu baris barang, apa adanya dari NDS (barang yang sama digabung di layar, lihat mergeRequestItems). */
+export interface GeneralRequestItem {
+  id: number
+  /** Id barang di Master Item General; null kalau barangnya sudah tidak ada. */
+  itemId: number | null
+  code: string | null
+  name: string
+  notes: string | null
+  subDepartment: string | null
+  qty: number
+  unitId: number | null
+  unit: string
+  currencyId: number | null
+  currency: string | null
+  /** null = harga belum diisi pemohon. */
+  price: number | null
+  /** Tanggal dibutuhkan, "YYYY-MM-DD". */
+  neededDate: string | null
+}
+
+/** Satu General Request di halaman approval. */
+export interface GeneralRequest {
+  id: number
+  number: string
+  /** Tanggal request, "YYYY-MM-DD". */
+  date: string | null
+  department: string
+  requester: string
+  requesterUsername: string | null
+  /** Status seperti di NDS (bahasa Indonesia): Menunggu Approval, Proses PO, Sudah PO, ... Tampil lewat getStatusLabel. */
+  status: string
+  notes: string | null
+  createdAt: string | null
+  /** Perubahan terakhir; untuk yang menunggu: sejak kapan menunggu (diisi NDS saat request diajukan). */
+  updatedAt: string | null
+  /** Tanggal dibutuhkan paling awal dari barang-barangnya. */
+  neededDate: string | null
+  tab: GeneralRequestTab
+  /** true kalau user ini masih bisa approve / reject (menunggu dan belum ia approve). */
+  canDecide: boolean
+  approvers: GeneralRequestApprover[]
+  items: GeneralRequestItem[]
+}
+
+/** Barang yang sama (satuan, tanggal butuh, mata uang dan harga sama) dari beberapa sub dept, digabung jadi satu. */
+export interface MergedRequestItem extends GeneralRequestItem {
+  /** Rincian per sub dept: nama sub dept dan qty-nya. */
+  parts: { subDepartment: string; qty: number }[]
+}
+
+export interface GeneralRequestList {
+  requests: GeneralRequest[]
+  /** Rentang tanggal request untuk tab selain Waiting, "YYYY-MM-DD". */
+  from: string
+  to: string
+}
+
+/** Hasil approve / reject untuk satu request. */
+export interface GeneralRequestActionResult {
+  id: number
+  number: string
+  succeeded: boolean
+  message: string
+}
+
+/** Hasil satu kali menekan Approve atau Reject. */
+export interface GeneralRequestActionOutcome {
+  action: GeneralRequestAction
+  results: GeneralRequestActionResult[]
+}
+
+export interface GeneralRequestListResponseFromBackend {
+  message: string
+  data: {
+    from: string
+    to: string
+    requests: {
+      id: number
+      number: string
+      date: string | null
+      department: string
+      requester: string
+      requester_username: string | null
+      status: string
+      notes: string | null
+      created_at: string | null
+      updated_at: string | null
+      needed_date: string | null
+      tab: GeneralRequestTab
+      can_decide: boolean
+      approvers: { slot: number; username: string; name: string; approved_at: string | null; is_me: boolean }[]
+      items: {
+        id: number
+        item_id: number | null
+        code: string | null
+        name: string
+        notes: string | null
+        sub_department: string | null
+        qty: number
+        unit_id: number | null
+        unit: string
+        currency_id: number | null
+        currency: string | null
+        price: number | null
+        needed_date: string | null
+      }[]
+    }[]
+  }
+}
+
+export interface GeneralRequestActionResponseFromBackend {
+  message: string
+  success_count: number
+  failed_count: number
+  data: { id: number; number: string; success: boolean; message: string }[]
+}

@@ -3,13 +3,14 @@ import { createBrowserRouter } from 'react-router'
 import { PAYMENT_LIST_SECOND_QUEUE, PAYMENT_VOUCHER_LIST_QUEUE } from '@/features/approval'
 import { OnlyForGuests, OnlyForLoggedInUsers } from '@/features/auth'
 import { BOM_APPROVAL, BOM_UNLOCK, COSTING_APPROVAL, COSTING_UNLOCK } from '@/features/marketing'
-import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL } from '@/features/purchasing'
+import { FTR_CBD_APPROVAL, FTR_DP_APPROVAL, GENERAL_REQUEST_APPROVAL } from '@/features/purchasing'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { ApprovalPaymentListSecondPage } from '@/pages/ApprovalPaymentListSecondPage'
 import { ApprovalPaymentVoucherListPage } from '@/pages/ApprovalPaymentVoucherListPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { GeneralRequestApprovalPage } from '@/pages/GeneralRequestApprovalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MarketingApprovalPage } from '@/pages/MarketingApprovalPage'
 import { ModuleGroupPage } from '@/pages/ModuleGroupPage'
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
           { path: BOM_UNLOCK.pagePath, element: <MarketingApprovalPage approval={BOM_UNLOCK} /> },
           { path: FTR_CBD_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_CBD_APPROVAL} /> },
           { path: FTR_DP_APPROVAL.pagePath, element: <PurchasingApprovalPage approval={FTR_DP_APPROVAL} /> },
+          { path: GENERAL_REQUEST_APPROVAL.pagePath, element: <GeneralRequestApprovalPage /> },
           { path: '/settings/user-role', element: <UserRolePage /> },
           {
             // Halaman akun: satu kartu dengan menu Change password / Digital signature

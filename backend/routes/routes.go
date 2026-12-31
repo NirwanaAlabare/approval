@@ -20,7 +20,8 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 		c.Set("db", dbs.Primary)             // Keeps existing controllers working
 		c.Set("db_nds", dbs.NDS)             // Auth (users, roles) lives here
 		c.Set("db_signalbit", dbs.SignalBit) // SignalBit data
-		c.Set("db_marketing", dbs.Marketing) // NDS Marketing data (costings, bom, process_logs)
+		c.Set("db_marketing", dbs.Marketing) // NDS Marketing data (costings, bom, process_logs) and General Requests
+		c.Set("db_hris", dbs.HRIS)           // HRIS departments, for General Requests
 		c.Next()
 	})
 
@@ -103,6 +104,14 @@ func SetupRouter(dbs config.Connections) *gin.Engine {
 	ftrDpApproval.GET("/detail", controllers.GetFtrDpDetail)
 	ftrDpApproval.POST("/approve", controllers.ApproveFtrDps)
 	ftrDpApproval.POST("/cancel", controllers.CancelFtrDps)
+
+	// Approval General Request (NDS Purchasing, data in nds). The requester picks the approvers, so each user sees
+	// only their own requests. Access: this menu turned on in User Role.
+	generalRequestApproval := auth.Group("/approval/general-requests")
+	generalRequestApproval.Use(middlewares.RequireMenuAccess(models.GeneralRequestApprovalMenuCode))
+	generalRequestApproval.GET("", controllers.ListGeneralRequestsForApproval)
+	generalRequestApproval.POST("/approve", controllers.ApproveGeneralRequests)
+	generalRequestApproval.POST("/reject", controllers.RejectGeneralRequest)
 
 	// Side menu counts: open to every signed-in user, answers has_access false per approval
 	// instead of 403 for users without that menu.

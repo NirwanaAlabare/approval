@@ -1532,6 +1532,136 @@ const docTemplate = `{
                 }
             }
         },
+        "/approval/general-requests": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like the NDS General Request approval page: the requests where the signed-in user is approver 1 or 2, every one that waits for approval and the others (not Draft) with a request date in the period, with their items, approvers and the tab they belong to (waiting, approved, rejected, cancelled). Needs the general-request-approval menu turned on in User Role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval General Request"
+                ],
+                "summary": "List the General Requests of the signed-in approver.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "First request date of the period, YYYY-MM-DD (default 30 days ago)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-30",
+                        "description": "Last request date of the period, YYYY-MM-DD (default today)",
+                        "name": "to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/general-requests/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Approves each request on its own (one transaction each) for the signed-in approver and returns a result per request, like NDS: the approver's approve time is set, and the request goes to Proses PO once every approver approved. Each approved request is added to the approval history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval General Request"
+                ],
+                "summary": "Approve General Requests.",
+                "parameters": [
+                    {
+                        "description": "Ids of the requests to approve (max 200)",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.GeneralRequestApproveInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/general-requests/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Like NDS, a request is rejected one at a time: its status becomes Ditolak. The optional reason is saved in the approval history only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Approval General Request"
+                ],
+                "summary": "Reject one General Request.",
+                "parameters": [
+                    {
+                        "description": "Id of the request to reject and an optional reason",
+                        "name": "Body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controllers.GeneralRequestRejectInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/approval/overview": {
             "get": {
                 "security": [
@@ -2072,6 +2202,43 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 500,
                     "example": "Wrong PO, will be made again"
+                }
+            }
+        },
+        "controllers.GeneralRequestApproveInput": {
+            "type": "object",
+            "required": [
+                "ids"
+            ],
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        12
+                    ]
+                }
+            }
+        },
+        "controllers.GeneralRequestRejectInput": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "reason": {
+                    "description": "Optional, saved only in the approval history (NDS has no column for it).",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Not needed this month"
                 }
             }
         },

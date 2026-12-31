@@ -8,6 +8,8 @@ const (
 	HistoryActionCancel  = "cancel"
 	// Marketing Unlock: an approved Costing / BOM opened so the staff can change it.
 	HistoryActionUnlock = "unlock"
+	// General Request: one approver rejected the request.
+	HistoryActionReject = "reject"
 )
 
 // ApprovalHistory is one approve or cancel of one document, for any type of approval
