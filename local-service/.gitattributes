@@ -1,0 +1,2 @@
+# File .bat harus CRLF: dengan LF saja, goto dan label di cmd.exe bisa gagal.
+*.bat text eol=crlf

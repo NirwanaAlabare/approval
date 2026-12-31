@@ -1,4 +1,5 @@
-# Berlaku untuk seluruh repo. Aturan khusus ada di backend/.gitignore dan frontend/.gitignore.
+# Berlaku untuk seluruh repo. Aturan khusus ada di backend/.gitignore, frontend/.gitignore dan
+# local-service/.gitignore.
 
 # Pengaturan editor dan file sistem
 .vscode/
