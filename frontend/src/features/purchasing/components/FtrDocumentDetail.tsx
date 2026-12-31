@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import { StickyBackButton } from '@/components/BackLink'
-import { ArrowLeftIcon, CalendarIcon, CheckIcon, FileTextIcon, WalletIcon, XIcon } from '@/components/icons'
+import { BackButton, StickyBackButton } from '@/components/BackLink'
+import { CalendarIcon, CheckIcon, FileTextIcon, WalletIcon, XIcon } from '@/components/icons'
 import {
   formatAmount,
   formatDate,
@@ -216,12 +216,7 @@ export function FtrDocumentDetail({
 
   return (
     <section className="pvl-detail-page" aria-labelledby="ftr-detail-title">
-      <button type="button" className="back-link" onClick={onClose}>
-        <span>
-          <ArrowLeftIcon size={16} />
-        </span>
-        Back
-      </button>
+      <BackButton onClick={onClose} />
 
       <header className="pvl-detail-card">
         <div className="pvl-detail-head">

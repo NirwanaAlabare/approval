@@ -8,16 +8,36 @@ import { ArrowLeftIcon } from './icons'
  * Tombol "Back" berbentuk pil putih dengan lingkaran panah, di atas halaman. Halaman tujuan masuk dari kiri
  * (animasi kembali seperti aplikasi Android).
  *
+ * Barisnya menempel di bawah navbar saat halaman digulung, jadi Back selalu terlihat. Kalau halaman punya bar lain
+ * yang menempel (kotak cari, tab detail), bar itu menutup baris ini begitu sampai di atas, dan Back pindah ke
+ * bulatan di kiri bar itu (StickyBackLink).
+ *
  *   <BackLink to="/modules/finance" />
  */
 export function BackLink({ to }: { to: string }) {
   return (
-    <Link to={to} className="back-link" viewTransition onClick={() => setPageTransitionDirection('back')}>
-      <span>
-        <ArrowLeftIcon size={16} />
-      </span>
-      Back
-    </Link>
+    <div className="back-link-bar">
+      <Link to={to} className="back-link" viewTransition onClick={() => setPageTransitionDirection('back')}>
+        <span>
+          <ArrowLeftIcon size={16} />
+        </span>
+        Back
+      </Link>
+    </div>
+  )
+}
+
+/** Sama dengan BackLink, untuk Back yang menutup sesuatu (detail di HP), bukan pindah halaman. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="back-link-bar">
+      <button type="button" className="back-link" onClick={onClick}>
+        <span>
+          <ArrowLeftIcon size={16} />
+        </span>
+        Back
+      </button>
+    </div>
   )
 }
 

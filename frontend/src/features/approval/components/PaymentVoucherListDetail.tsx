@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { StickyBackButton } from '@/components/BackLink'
+import { BackButton, StickyBackButton } from '@/components/BackLink'
 import {
-  ArrowLeftIcon,
   CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -12,7 +11,7 @@ import {
   WalletIcon,
   XIcon,
 } from '@/components/icons'
-import { useStuckClass } from '@/lib/useStuckClass'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import { useApprovalQueueDefinition } from '../approvalQueues'
 import {
@@ -82,6 +81,9 @@ export function PaymentVoucherListDetail({
   // Di HP tab dan kotak cari menempel di bawah navbar; saat menempel tombol Back kecil muncul di kiri tab.
   const toolbarElement = useRef<HTMLDivElement>(null)
   useStuckClass(toolbarElement)
+  // Pindah tab atau mengetik di kotak cari saat bar menempel: bar tetap menempel, kartu navy di atas tidak muncul lagi.
+  useKeepStuckWhenChanged(toolbarElement, activeTab)
+  useKeepStuckWhenChanged(toolbarElement, searchText)
 
   useEffect(() => {
     if (isCoveredByDialog) return
@@ -355,12 +357,7 @@ export function PaymentVoucherListDetail({
 
   return (
     <section className="pvl-detail-page" aria-labelledby="pvl-detail-title">
-      <button type="button" className="back-link" onClick={onClose}>
-        <span>
-          <ArrowLeftIcon size={16} />
-        </span>
-        Back
-      </button>
+      <BackButton onClick={onClose} />
 
       <header className="pvl-detail-card">
         <div className="pvl-detail-head">

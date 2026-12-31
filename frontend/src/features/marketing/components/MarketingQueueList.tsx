@@ -3,8 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { BackLink, StickyBackLink } from '@/components/BackLink'
 import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
 import { pluralize, SegmentedTabs } from '@/features/approval'
-import { keepSearchResultsInView } from '@/lib/stickySearchBar'
-import { useStuckClass } from '@/lib/useStuckClass'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import { MARKETING_STATUS_LABELS, MARKETING_STATUS_TABS, type MarketingApprovalDefinition } from '../marketingApprovals'
 import type { MarketingAction, MarketingDocument, MarketingSortOrder, MarketingStatus } from '../types'
@@ -91,6 +90,9 @@ export function MarketingQueueList({
 }: MarketingQueueListProperties) {
   const searchBar = useRef<HTMLDivElement>(null)
   useStuckClass(searchBar)
+  // Pindah tab status atau mengetik di kotak cari saat bar menempel: bar tetap menempel, banner navy tidak muncul lagi.
+  useKeepStuckWhenChanged(searchBar, status)
+  useKeepStuckWhenChanged(searchBar, searchText)
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -112,24 +114,25 @@ export function MarketingQueueList({
       <BackLink to={backPath} />
       {heading}
 
-      <div className="mkt-status-tabs">
-        <SegmentedTabs
-          tabs={MARKETING_STATUS_TABS.map((tab) => ({
-            id: tab.id,
-            label: tab.label,
-            shortLabel: tab.shortLabel,
-            count: statusCounts ? statusCounts[tab.id] : undefined,
-          }))}
-          activeTabId={status}
-          onChange={onChangeStatus}
-          ariaLabel={`${approval.documentName} status`}
-          idPrefix="mkt-status"
-        />
-      </div>
-
-      {/* Kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas untuk mencari.
-          Saat menempel, tombol Back kecil muncul di kirinya (tombol Back di atas sudah tergulung). */}
-      <div ref={searchBar} className="queue-search-bar">
+      {/* Tab status dan kotak cari menempel di bawah navbar saat daftar digulung, jadi tidak perlu kembali ke atas
+          untuk pindah status atau mencari. Lima tab status selalu terlihat dalam satu baris (angka besar, nama di
+          bawahnya). Saat menempel, tombol Back kecil muncul di kiri kotak cari (tombol Back di atas sudah tergulung). */}
+      <div ref={searchBar} className="queue-search-bar has-status-tabs">
+        <div className="mkt-status-tabs">
+          <SegmentedTabs
+            look="counts"
+            tabs={MARKETING_STATUS_TABS.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              shortLabel: tab.shortLabel,
+              count: statusCounts ? statusCounts[tab.id] : undefined,
+            }))}
+            activeTabId={status}
+            onChange={onChangeStatus}
+            ariaLabel={`${approval.documentName} status`}
+            idPrefix="mkt-status"
+          />
+        </div>
         <StickyBackLink to={backPath} />
         <label className="search-box queue-search">
           <SearchIcon size={18} />
@@ -138,10 +141,7 @@ export function MarketingQueueList({
             placeholder={approval.searchPlaceholder}
             aria-label={approval.searchLabel}
             value={searchText}
-            onChange={(event) => {
-              onChangeSearchText(event.target.value)
-              keepSearchResultsInView(searchBar.current)
-            }}
+            onChange={(event) => onChangeSearchText(event.target.value)}
           />
           <button
             type="button"

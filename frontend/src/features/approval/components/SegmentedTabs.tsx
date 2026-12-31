@@ -20,11 +20,17 @@ interface SegmentedTabsProperties<TabId extends string> {
    * memakai `SegmentedTabPanel` dengan `idPrefix` yang sama.
    */
   idPrefix: string
+  /**
+   * labels (bawaan): nama tab dengan angka kecil di sampingnya. counts: angka besar di atas nama tab, untuk tab yang
+   * angkanya penting (tab status antrean); angka yang belum dimuat tampil "–".
+   */
+  look?: 'labels' | 'counts'
 }
 
 /**
- * Deretan tab bergaya "segmented control". Mengikuti pola tab yang umum:
- * hanya tab aktif yang bisa difokus dengan Tab, panah kiri/kanan berpindah tab.
+ * Deretan tab bergaya "segmented control": satu bar dengan kotak sama lebar, jadi semua tab selalu terlihat dan
+ * tidak pernah perlu digeser ke samping. Mengikuti pola tab yang umum: hanya tab aktif yang bisa difokus dengan Tab,
+ * panah kiri/kanan berpindah tab.
  */
 export function SegmentedTabs<TabId extends string>({
   tabs,
@@ -32,6 +38,7 @@ export function SegmentedTabs<TabId extends string>({
   onChange,
   ariaLabel,
   idPrefix,
+  look = 'labels',
 }: SegmentedTabsProperties<TabId>) {
   function switchTabWithArrowKeys(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -45,7 +52,11 @@ export function SegmentedTabs<TabId extends string>({
   }
 
   return (
-    <div className="segmented-tabs" role="tablist" aria-label={ariaLabel}>
+    <div
+      className={look === 'counts' ? 'segmented-tabs is-counts' : 'segmented-tabs'}
+      role="tablist"
+      aria-label={ariaLabel}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -59,19 +70,36 @@ export function SegmentedTabs<TabId extends string>({
           onClick={() => onChange(tab.id)}
           onKeyDown={switchTabWithArrowKeys}
         >
-          {tab.icon}
-          {tab.shortLabel ? (
+          {look === 'counts' ? (
             <>
-              <span className="segmented-tab-label">{tab.label}</span>
-              <span className="segmented-tab-short-label">{tab.shortLabel}</span>
+              <b className={tab.count === 0 ? 'segmented-tab-count is-zero' : 'segmented-tab-count'}>
+                {tab.count ?? '–'}
+              </b>
+              <span className="segmented-tab-name">
+                <TabLabel tab={tab} />
+              </span>
             </>
           ) : (
-            tab.label
+            <>
+              {tab.icon}
+              <TabLabel tab={tab} />
+              {tab.count !== undefined && <span className="count-pill">{tab.count}</span>}
+            </>
           )}
-          {tab.count !== undefined && <span className="count-pill">{tab.count}</span>}
         </button>
       ))}
     </div>
+  )
+}
+
+/** Nama tab; kalau ada nama pendek, nama pendek yang tampil di HP. */
+function TabLabel<TabId extends string>({ tab }: { tab: SegmentedTab<TabId> }) {
+  if (!tab.shortLabel) return tab.label
+  return (
+    <>
+      <span className="segmented-tab-label">{tab.label}</span>
+      <span className="segmented-tab-short-label">{tab.shortLabel}</span>
+    </>
   )
 }
 

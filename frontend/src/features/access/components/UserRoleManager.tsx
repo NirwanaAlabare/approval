@@ -1,26 +1,20 @@
 import axios from 'axios'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  FilterIcon,
-  PlusIcon,
-  SearchIcon,
-  ShieldCheckIcon,
-  XIcon,
-} from '@/components/icons'
+import { StickyBackLink } from '@/components/BackLink'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, ShieldCheckIcon, XIcon } from '@/components/icons'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
 import { getReadableErrorMessage } from '@/lib/getReadableErrorMessage'
+import { PHONE_SCREEN_MEDIA_QUERY, useMatchesMediaQuery } from '@/lib/useMatchesMediaQuery'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import { fetchAccessUsers, saveUserMenus } from '../api/accessApi'
 import { avatarColorOf } from '../avatarColors'
-import { groupMenus } from '../menuGroups'
 import { lookOfMenu, lookStyle } from '../menuLooks'
 import { notifyMyMenusChanged } from '../myMenusEvents'
 import type { AccessUser, AccessUserPage, AppMenu, MenuLooks } from '../types'
 import { AccessPageHeading, NoAccessNotice } from './AccessPageHeading'
+import { MenuFilter } from './MenuFilter'
 import { UserMenusDialog } from './UserMenusDialog'
 
 const PAGE_TITLE_ID = 'user-role-title'
@@ -35,6 +29,8 @@ interface UserRoleManagerProperties {
   signedInUserId: number | undefined
   /** Ikon dan warna menu dan grup, sama dengan halaman Modules. */
   looks?: MenuLooks
+  /** Tujuan tombol Back kecil di kiri kotak cari saat kotak cari menempel di bawah navbar. */
+  backPath: string
 }
 
 /**
@@ -42,7 +38,7 @@ interface UserRoleManagerProperties {
  * approval_menus, bisa puluhan), lalu kartu user yang punya menu. Klik kartu untuk menyalakan atau mematikan
  * menunya; "Add user" untuk memberi menu ke user lain.
  */
-export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProperties) {
+export function UserRoleManager({ signedInUserId, looks, backPath }: UserRoleManagerProperties) {
   const [searchText, setSearchText] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const [menuFilter, setMenuFilter] = useState<string | null>(null)
@@ -60,6 +56,12 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
   const [saveError, setSaveError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
+  const filterBar = useRef<HTMLDivElement>(null)
+  useStuckClass(filterBar)
+  // Mengetik di kotak cari atau memilih filter menu saat bar menempel: bar tetap menempel, banner tidak muncul lagi.
+  useKeepStuckWhenChanged(filterBar, searchText)
+  useKeepStuckWhenChanged(filterBar, menuFilter)
+  const isPhoneScreen = useMatchesMediaQuery(PHONE_SCREEN_MEDIA_QUERY)
 
   const request = `${appliedSearch}|${menuFilter}|${page}|${reloadNumber}`
   const isLoading = finishedRequest !== request
@@ -173,7 +175,9 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
         <NoAccessNotice menuName="User Role" icon={ShieldCheckIcon} />
       ) : (
         <>
-          <div className="access-filters">
+          {/* Kotak cari dan saringan menempel di bawah navbar saat digulung, dengan tombol Back kecil di kirinya. */}
+          <div ref={filterBar} className="access-filters sticky-search-bar">
+            <StickyBackLink to={backPath} />
             <label className="search-box module-search">
               <span className="module-search-icon">
                 <SearchIcon size={18} />
@@ -181,7 +185,7 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
               <input
                 ref={searchInput}
                 type="search"
-                placeholder="Search name or username"
+                placeholder={isPhoneScreen ? 'Search user' : 'Search name or username'}
                 aria-label="Search user"
                 value={searchText}
                 onChange={(event) => changeSearch(event.target.value)}
@@ -203,6 +207,7 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
             <MenuFilter
               menus={menus}
               userCounts={userPage?.menuUserCounts ?? {}}
+              usersWithAccess={userPage?.usersWithAccess ?? 0}
               chosenKey={menuFilter}
               looks={looks}
               onChange={changeMenuFilter}
@@ -212,6 +217,19 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
           <div className="access-toolbar">
             <span className="access-count">
               {userPage && (total === 0 ? 'No users' : `${firstShown}–${lastShown} of ${total}`)}
+              {/* Di HP saringan hanya berupa bulatan ikon, jadi nama menunya tampil di sini dengan × untuk melepasnya. */}
+              {userPage && filterMenu && (
+                <button
+                  type="button"
+                  className="access-count-menu"
+                  style={lookStyle(lookOfMenu(looks, filterMenu.key))}
+                  aria-label={`Showing ${filterMenu.name} only. Show all menus.`}
+                  onClick={() => changeMenuFilter(null)}
+                >
+                  {filterMenu.name}
+                  <XIcon size={12} />
+                </button>
+              )}
             </span>
             <button
               type="button"
@@ -306,66 +324,6 @@ export function UserRoleManager({ signedInUserId, looks }: UserRoleManagerProper
         />
       )}
     </section>
-  )
-}
-
-/**
- * Saringan "hanya user dengan menu ini": daftar pilihan bawaan perangkat, dikelompokkan per grup dengan jumlah
- * user tiap menu, jadi tetap ringkas walau menunya puluhan. Saat menu dipilih, ikon dan warnanya ikut menu itu
- * dan tombol × kembali ke semua menu.
- */
-function MenuFilter({
-  menus,
-  userCounts,
-  chosenKey,
-  looks,
-  onChange,
-}: {
-  menus: AppMenu[]
-  userCounts: Record<string, number>
-  chosenKey: string | null
-  looks: MenuLooks | undefined
-  onChange: (menuKey: string | null) => void
-}) {
-  const chosen = menus.find((menu) => menu.key === chosenKey)
-  const look = chosen && lookOfMenu(looks, chosen.key)
-  const Icon = look?.icon ?? FilterIcon
-
-  return (
-    <div className={chosen ? 'menu-filter is-chosen' : 'menu-filter'} style={look && lookStyle(look)}>
-      <span className="menu-filter-icon">
-        <Icon size={18} />
-      </span>
-      <select
-        aria-label="Show users of one menu"
-        value={chosenKey ?? ''}
-        disabled={menus.length === 0}
-        onChange={(event) => onChange(event.target.value || null)}
-      >
-        <option value="">All menus</option>
-        {groupMenus(menus).map((group) => (
-          <optgroup key={group.group} label={group.group}>
-            {group.menus.map((menu) => {
-              const userCount = userCounts[menu.key] ?? 0
-              return (
-                <option key={menu.key} value={menu.key}>
-                  {menu.name} · {userCount} {userCount === 1 ? 'user' : 'users'}
-                </option>
-              )
-            })}
-          </optgroup>
-        ))}
-      </select>
-      {chosen ? (
-        <button type="button" className="menu-filter-clear" aria-label="Show all menus" onClick={() => onChange(null)}>
-          <XIcon size={14} />
-        </button>
-      ) : (
-        <span className="menu-filter-chevron">
-          <ChevronDownIcon size={16} />
-        </span>
-      )}
-    </div>
   )
 }
 

@@ -394,6 +394,44 @@ h2 {
 }
 
 /*
+ * Baris tombol Back di atas halaman (BackLink, BackButton): menempel di bawah navbar saat halaman digulung, jadi Back
+ * selalu terlihat, juga di halaman pendek yang bar cari atau tab detailnya tidak pernah sampai ke atas. Di tempat
+ * asalnya letak dan jarak tombolnya sama seperti tanpa baris ini. Bar lain yang menempel (kotak cari, tab detail)
+ * lapisannya lebih tinggi, jadi saat sampai di atas bar itu menutup baris ini; selama bar itu menempel baris ini
+ * disembunyikan dan Back pindah ke bulatan di kiri bar itu.
+ */
+.back-link-bar {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 4;
+  margin: -6px calc(-1 * var(--page-padding-x)) 0;
+  padding: 6px var(--page-padding-x);
+  /* Jarak 6px lagi di bawah lewat garis tepi transparan, bukan margin: margin bisa menyatu dengan margin elemen
+     sesudahnya, sedangkan jarak lama (margin tombol Back) tidak pernah menyatu. */
+  border-bottom: 6px solid transparent;
+}
+
+/* Latar kabur hanya di dalam garis tepi, jadi jarak 6px di bawah tetap bening. */
+.back-link-bar::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: color-mix(in srgb, var(--color-page-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.back-link-bar > .back-link {
+  margin: 0;
+}
+
+/* Bar yang menempel di halaman yang sama (lihat useStuckClass) sudah punya bulatan Back sendiri. */
+:has(> .back-link-bar):has(.is-stuck) > .back-link-bar {
+  visibility: hidden;
+}
+
+/*
  * Tombol Back kecil di kiri bar yang menempel (kotak cari antrean, tab detail di HP): bagian bulat tombol Back di
  * atas. Lebarnya nol selama bar belum menempel; begitu bar menempel (class is-stuck, tombol Back di atas sudah
  * tergulung), bulatan ini membuka dan kotak cari di sebelahnya menyempit.
@@ -1643,30 +1681,37 @@ h2 {
   }
 }
 
-/* Tab berbentuk pil seperti prototipe "Approval HP": tab aktif navy, lainnya putih. */
+/* Tab: satu bar putih berisi kotak sama lebar, tab aktif navy. Semua tab selalu terlihat dan tidak pernah perlu
+   digeser ke samping (pengguna bisa tidak sadar ada tab lain di luar layar). */
 .segmented-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid #dfe6ef;
+  border-radius: 16px;
 }
 
 .segmented-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 16px;
+  gap: 5px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 14px;
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   color: var(--color-text-soft);
-  background: var(--color-surface);
-  border: 1px solid #dfe6ef;
-  border-radius: 19px;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
   cursor: pointer;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition: color 0.15s, background 0.15s;
 }
 
 .segmented-tab-short-label {
@@ -1674,32 +1719,65 @@ h2 {
 }
 
 .segmented-tab:hover {
-  border-color: #c5d3e3;
+  background: var(--color-surface-hover);
 }
 
+/* Tab yang difokus selalu tab aktif (tab lain tidak bisa difokus dengan Tab, pindah tab pakai panah), dan tab aktif
+   sudah navy. Tanpa cincin biru supaya tab selalu tampil sama, entah diklik, disentuh atau setelah tombol keyboard. */
 .segmented-tab:focus-visible {
-  outline: 2px solid var(--color-blue);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .segmented-tab[aria-selected='true'] {
   color: #ffffff;
   background: var(--color-navy);
-  border-color: var(--color-navy);
 }
 
+/* Angka kecil di kanan atas nama tab (jumlah baris). */
 .segmented-tab .count-pill {
   min-width: 0;
-  height: 18px;
-  padding: 0 7px;
-  font-size: 11px;
-  color: var(--color-text-soft);
-  background: #eef2f7;
+  height: auto;
+  padding: 0;
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+  background: none;
+  transform: translateY(-4px);
 }
 
 .segmented-tab[aria-selected='true'] .count-pill {
+  color: var(--color-blue-soft);
+}
+
+/* Tab status antrean: angka besar di atas nama status, supaya jumlah tiap status langsung terbaca. */
+.segmented-tabs.is-counts .segmented-tab {
+  flex-direction: column;
+  gap: 4px;
+  height: 52px;
+  padding: 0 4px;
+}
+
+.segmented-tab-count {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.segmented-tab-count.is-zero {
+  color: #a9b8c9;
+}
+
+.segmented-tab-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.segmented-tab[aria-selected='true'] .segmented-tab-count,
+.segmented-tab[aria-selected='true'] .segmented-tab-name {
   color: #ffffff;
-  background: #4a6479;
 }
 
 /* Tab di kiri, kotak cari di kanan; di HP kotak cari turun ke bawah tab. */
@@ -2386,6 +2464,8 @@ kbd {
 
 .module-search input {
   font-weight: 500;
+  /* Saat kotak cari menempel dan menyempit (tombol Back muncul), petunjuk yang kepanjangan diakhiri "…". */
+  text-overflow: ellipsis;
 }
 
 /* Tombol hapus bawaan browser diganti tombol sendiri yang sama di semua browser. */
@@ -2411,6 +2491,32 @@ kbd {
 .module-search-clear:hover {
   color: var(--color-text);
   background: #e2e8f0;
+}
+
+/* Kotak cari halaman Modules, grup modul, dan User Role menempel di bawah navbar saat halaman digulung, sama
+   seperti kotak cari antrean: latar setengah tembus dan buram selebar halaman, dan saat menempel tombol Back kecil
+   (kalau halamannya punya Back) muncul di kiri. */
+.sticky-search-bar {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  margin: 6px calc(-1 * var(--page-padding-x)) 0;
+  padding: 8px var(--page-padding-x);
+  background: color-mix(in srgb, var(--color-page-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.sticky-search-bar > .sticky-back-button {
+  --sticky-back-size: 54px;
+}
+
+.sticky-search-bar > .search-box.module-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
 }
 
 .module-grid {
@@ -3696,6 +3802,7 @@ html:has(.pull-to-refresh) {
   grid-column: 1 / -1;
 }
 
+
 /* Kepala detail: kartu navy seperti banner halaman (pola garis dan cahayanya dari aturan .page-hero). */
 .pvl-detail-card {
   position: relative;
@@ -4407,7 +4514,6 @@ html:has(.pull-to-refresh) {
   .pvl-detail-toolbar .segmented-tab {
     padding: 0 8px;
     font-size: 13px;
-    border-radius: 18px;
   }
 
   .segmented-tab-label {
@@ -4910,18 +5016,16 @@ html:has(.pull-to-refresh) {
 
 /* ---------- Settings: User Role ---------- */
 
-/* Cari user dan pilih menu berdampingan (di HP bertumpuk). Pilihan menu memakai daftar bawaan perangkat, jadi tetap
-   ringkas walau menunya puluhan. */
-.access-filters {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
+/* Cari user dan pilih menu berdampingan, di bar yang menempel (.sticky-search-bar); di HP pilihan menu menjadi
+   bulatan ikon di kanan kotak cari. Pilihan menu memakai daftar sendiri (bukan daftar bawaan perangkat) supaya
+   rapi: di PC turun di bawah tombol, di HP muncul dari bawah layar. */
+.access-filters .menu-filter {
+  margin-left: 10px;
 }
 
-.access-filters .search-box.module-search {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-top: 0;
+/* Nama menu yang dipilih di samping jumlah user: hanya di HP, karena di sana saringannya hanya bulatan ikon. */
+.access-count-menu {
+  display: none;
 }
 
 .menu-filter {
@@ -4973,7 +5077,7 @@ html:has(.pull-to-refresh) {
   background: var(--menu-color);
 }
 
-.menu-filter select {
+.menu-filter-button {
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -4983,36 +5087,24 @@ html:has(.pull-to-refresh) {
   font-size: 15px;
   font-weight: 600;
   color: var(--color-text);
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   background: transparent;
   border: 0;
   border-radius: inherit;
   outline: none;
-  appearance: none;
   cursor: pointer;
 }
 
-.menu-filter.is-chosen select {
+.menu-filter.is-chosen .menu-filter-button {
   font-weight: 700;
   color: var(--menu-color);
 }
 
-.menu-filter select:disabled {
+.menu-filter-button:disabled {
   color: var(--color-text-muted);
   cursor: default;
-}
-
-/* Isi daftar pilihan tetap hitam walau saringannya berwarna. */
-.menu-filter option,
-.menu-filter optgroup {
-  font-weight: 500;
-  color: var(--color-text);
-  background: var(--color-surface);
-}
-
-.menu-filter optgroup {
-  font-weight: 700;
 }
 
 .menu-filter-chevron {
@@ -5023,6 +5115,14 @@ html:has(.pull-to-refresh) {
   color: var(--color-text-muted);
   transform: translateY(-50%);
   pointer-events: none;
+}
+
+.menu-filter-chevron svg {
+  transition: transform 0.2s;
+}
+
+.menu-filter.is-open .menu-filter-chevron svg {
+  transform: rotate(180deg);
 }
 
 .menu-filter-clear {
@@ -5045,6 +5145,311 @@ html:has(.pull-to-refresh) {
 .menu-filter-clear:hover {
   color: #ffffff;
   background: var(--menu-color);
+}
+
+/* Daftar pilihan menu: kotak putih di bawah tombol (PC), atau lembar dari bawah layar (HP, lihat .is-sheet). */
+.menu-filter-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  max-height: min(440px, 62vh);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-popup);
+  transform-origin: top center;
+  animation: pop-in 0.16s ease;
+}
+
+/* Ruang di bawah tombol kurang (layar pendek): daftar dibuka ke atas. */
+.menu-filter-popup.is-up {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom center;
+}
+
+.menu-filter-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  margin: 8px 8px 2px;
+  color: var(--color-text-muted);
+  background: var(--color-field-background);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.menu-filter-search:focus-within {
+  background: var(--color-surface);
+  border-color: var(--color-blue);
+}
+
+.menu-filter-search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.menu-filter-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.menu-filter-group {
+  padding-top: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.menu-filter-list > .menu-filter-group:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+
+.menu-filter-group-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.menu-filter-group-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--menu-color);
+  background: var(--menu-tint);
+  border-radius: 6px;
+}
+
+.menu-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px 6px 7px;
+  color: var(--color-text);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu-filter-option.is-active {
+  background: var(--color-surface-hover);
+}
+
+.menu-filter-option.is-chosen {
+  background: var(--menu-tint);
+}
+
+.menu-filter-option.is-chosen.is-active {
+  background: color-mix(in srgb, var(--menu-color) 9%, var(--menu-tint));
+}
+
+.menu-filter-option:active {
+  background: color-mix(in srgb, var(--menu-color) 12%, var(--menu-tint));
+}
+
+.menu-filter-option-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--menu-color);
+  background: var(--menu-tint);
+  border-radius: 10px;
+  transition: color 0.12s, background 0.12s;
+}
+
+.menu-filter-option.is-chosen .menu-filter-option-icon {
+  color: #ffffff;
+  background: var(--menu-color);
+}
+
+/* Nama panjang boleh dua baris, baru dipotong kalau lebih. */
+.menu-filter-option-name {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.menu-filter-option.is-chosen .menu-filter-option-name {
+  font-weight: 700;
+  color: var(--menu-color);
+}
+
+.menu-filter-option-count {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  white-space: nowrap;
+  background: #eef3fa;
+  border-radius: 999px;
+}
+
+.menu-filter-option-count.is-zero {
+  color: var(--color-text-muted);
+  background: transparent;
+}
+
+.menu-filter-option.is-chosen .menu-filter-option-count {
+  color: var(--menu-color);
+  background: var(--color-surface);
+}
+
+/* Tempat centang selalu disisakan supaya jumlah user di semua baris lurus. */
+.menu-filter-option-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--menu-color);
+}
+
+.menu-filter-empty {
+  padding: 22px 12px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* ----- HP: lembar dari bawah layar, di atas navbar ----- */
+.menu-filter-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.menu-filter-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 24, 40, 0.45);
+  touch-action: none;
+  animation: fade-in 0.18s ease;
+}
+
+.menu-filter-popup.is-sheet {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: auto;
+  min-width: 0;
+  max-height: min(78dvh, 620px);
+  padding-bottom: env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -18px 40px rgba(10, 22, 36, 0.22);
+  animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.menu-filter-sheet-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 14px 8px 20px;
+}
+
+.menu-filter-sheet-head b {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.menu-filter-sheet-grip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  background: #d5dee9;
+  border-radius: 2px;
+}
+
+.menu-filter-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-text-soft);
+  background: var(--color-surface-hover);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.menu-filter-popup.is-sheet .menu-filter-search {
+  height: 44px;
+  margin: 4px 14px 4px;
+}
+
+.menu-filter-popup.is-sheet .menu-filter-list {
+  padding: 4px 10px 14px;
+}
+
+.menu-filter-popup.is-sheet .menu-filter-option {
+  min-height: 54px;
+}
+
+.menu-filter-popup.is-sheet .menu-filter-option-name {
+  font-size: 15px;
+}
+
+.menu-filter-popup.is-sheet .menu-filter-option-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
 }
 
 /* Jumlah user di kiri, tombol "Add user" di kanan. */
@@ -5556,6 +5961,7 @@ li.user-card.is-skeleton {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 12px;
   font-size: 13px;
   color: var(--color-text-muted);
 }
@@ -5582,8 +5988,118 @@ li.user-card.is-skeleton {
   background: #e2eaf4;
 }
 
+/* "All on" hijau, "All off" merah, seperti warna saklar menyala dan peringatan. */
+.menu-switch-toolbar .menu-switch-all-on,
+.menu-switch-toolbar .menu-switch-all-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 13px 0 10px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.menu-switch-toolbar .menu-switch-all-on {
+  color: var(--color-success);
+  background: var(--color-success-background);
+}
+
+.menu-switch-toolbar .menu-switch-all-on:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--color-success);
+}
+
+.menu-switch-toolbar .menu-switch-all-off {
+  color: var(--color-danger);
+  background: var(--color-danger-background);
+}
+
+.menu-switch-toolbar .menu-switch-all-off:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--color-danger);
+}
+
+/* Kotak cari di jendela (atur menu, Add user) tetap di atas saat isi jendela digulung. Bayangan tipis di bawahnya
+   baru muncul setelah isi mulai digulung (di browser yang mendukung animation-timeline). */
+.dialog-sticky-search {
+  position: sticky;
+  /* Menempel tepat di tepi atas isi jendela: batas tempelnya ikut padding isi jendela (18px), jadi digeser balik. */
+  top: -18px;
+  z-index: 3;
+  margin: -18px -22px 0;
+  padding: 18px 22px 10px;
+  background: var(--color-surface);
+  animation: dialog-search-shadow linear both;
+  animation-timeline: scroll(nearest);
+  animation-range: 0 24px;
+}
+
+@keyframes dialog-search-shadow {
+  from {
+    box-shadow: 0 10px 14px -14px rgba(16, 36, 58, 0);
+  }
+  to {
+    box-shadow: 0 10px 14px -14px rgba(16, 36, 58, 0.45);
+  }
+}
+
+.dialog-sticky-search + .menu-switch-toolbar {
+  margin-top: 4px;
+}
+
+/* Cari menu: selalu ada, karena menunya bisa sampai puluhan. */
 .menu-switch-search {
-  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 8px 0 14px;
+  color: var(--color-text-muted);
+  background: var(--color-field-background);
+  border: 1.5px solid #d7e4f5;
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.menu-switch-search:focus-within {
+  background: var(--color-surface);
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 4px rgba(47, 127, 214, 0.15);
+}
+
+.menu-switch-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.menu-switch-search input::placeholder {
+  font-weight: 400;
+  color: #9fb0c3;
+}
+
+/* Tanda × bawaan browser diganti tombol sendiri. */
+.menu-switch-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.menu-switch-search-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-soft);
+  background: #e2eaf4;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .menu-switch-list {
@@ -5631,6 +6147,67 @@ li.user-card.is-skeleton {
   letter-spacing: 0;
   text-transform: none;
   color: var(--color-text-muted);
+}
+
+/* Tombol di ujung kanan judul grup: "Turn all on" berwarna grup, atau "Turn all off" abu-abu (merah saat disorot)
+   kalau semua menu grup itu sudah menyala. */
+.group-action {
+  order: 3;
+  flex: none;
+  height: 26px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--menu-color);
+  background: var(--menu-tint);
+  border: 1px solid color-mix(in srgb, var(--menu-color) 30%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.group-action:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--menu-color);
+}
+
+.group-action.is-turn-off {
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-color: #dfe6ef;
+}
+
+.group-action.is-turn-off:hover:not(:disabled) {
+  color: var(--color-danger);
+  background: var(--color-danger-background);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.group-action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--menu-color) 25%, transparent);
+}
+
+.group-action.is-turn-off:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+
+.group-action:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Di layar sentuh tombolnya sedikit lebih tinggi supaya mudah ditekan. */
+@media (pointer: coarse) {
+  .group-action {
+    height: 32px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
 }
 
 .menu-switch-group-icon {
@@ -5744,12 +6321,51 @@ li.user-card.is-skeleton {
 }
 
 @media (max-width: 600px) {
-  .access-filters {
-    flex-direction: column;
+  .access-filters .menu-filter {
+    flex: none;
+    width: 54px;
+    margin-left: 8px;
   }
 
-  .menu-filter {
-    flex: none;
+  .access-filters .menu-filter-button {
+    padding: 0;
+  }
+
+  .access-filters .menu-filter-label,
+  .access-filters .menu-filter-chevron,
+  .access-filters .menu-filter-clear {
+    display: none;
+  }
+
+  .access-filters .menu-filter-icon {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .access-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+
+  .access-count-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    height: 28px;
+    padding: 0 8px 0 11px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--menu-color);
+    white-space: nowrap;
+    background: var(--menu-tint);
+    border: 1px solid color-mix(in srgb, var(--menu-color) 30%, transparent);
+    border-radius: 999px;
+    cursor: pointer;
   }
 
   .access-add-button {
@@ -5777,6 +6393,12 @@ li.user-card.is-skeleton {
     padding: 16px 18px 8px;
   }
 
+  .dialog-sticky-search {
+    top: -16px;
+    margin: -16px -18px 0;
+    padding: 16px 18px 10px;
+  }
+
   .dialog-actions.user-menus-foot {
     padding: 12px 18px 16px;
   }
@@ -5796,7 +6418,8 @@ li.user-card.is-skeleton {
   .input-box input,
   .search-box input,
   .page-size-picker select,
-  .menu-filter select,
+  .menu-filter-search input,
+  .menu-switch-search input,
   .dialog-reason textarea,
   .dialog-field input {
     font-size: 16px;
@@ -5916,25 +6539,19 @@ html[data-page-transition='back']::view-transition-new(page) {
 
 /* Tampilan sama dengan antrean Finance (class pvl-*, drawer, dialog); di sini hanya tambahan untuk Costing / BOM. */
 
-/* Lima tab status NDS di atas kotak cari: satu baris; kalau tidak muat, digeser ke samping seperti tab Android.
-   Jarak bawah supaya kotak cari (margin atas negatif) tidak menutupi bagian bawah tab. */
-.mkt-status-tabs {
-  margin: 14px 0 12px;
+/* Lima tab status NDS ikut menempel bersama kotak cari: baris atas tab status selebar bar, baris bawah tombol Back
+   kecil (saat menempel) dan kotak cari. Jarak antarkolom nol supaya tombol Back yang lebarnya nol tidak menyisakan
+   celah; jaraknya dari kotak cari diatur margin tombol itu. */
+.queue-search-bar.has-status-tabs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 8px;
+  column-gap: 0;
+  margin-top: 0;
 }
 
-.mkt-status-tabs .segmented-tabs {
-  flex-wrap: nowrap;
-  padding: 2px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.mkt-status-tabs .segmented-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.mkt-status-tabs .segmented-tab {
-  flex: none;
+.queue-search-bar.has-status-tabs > .mkt-status-tabs {
+  grid-column: 1 / -1;
 }
 
 /* Catatan Return to Staff / Cancel di bawah keterangan baris. */
@@ -6237,6 +6854,12 @@ html[data-page-transition='back']::view-transition-new(page) {
 .mkt-row-cards {
   display: grid;
   gap: 10px;
+}
+
+/* Kartu boleh lebih sempit dari isinya (HP sangat sempit): angka panjang turun baris di dalam kartu, halaman tidak
+   jadi lebih lebar dari layar. */
+.mkt-row-cards > * {
+  min-width: 0;
 }
 
 .mkt-row-card {
@@ -6781,13 +7404,17 @@ html[data-page-transition='back']::view-transition-new(page) {
 }
 
 @media (max-width: 600px) {
-  .mkt-status-tabs {
-    margin: 12px calc(-1 * var(--page-padding-x)) 10px;
-    padding: 0 var(--page-padding-x);
+  .segmented-tabs.is-counts .segmented-tab {
+    height: 48px;
+    padding: 0 1px;
   }
 
-  .mkt-status-tabs .segmented-tabs {
-    scroll-padding: 0 var(--page-padding-x);
+  .segmented-tab-count {
+    font-size: 18px;
+  }
+
+  .segmented-tab-name {
+    font-size: 10.5px;
   }
 
   .mkt-detail-block-aside {
@@ -6849,6 +7476,42 @@ html[data-page-transition='back']::view-transition-new(page) {
 
   .mkt-detail-actions {
     gap: 6px;
+  }
+}
+
+/* HP sempit (360 px ke bawah): tab detail dan tab status sedikit lebih rapat, supaya semua tab tetap muat dalam satu
+   baris tanpa terpotong, juga saat tombol Back kecil ikut di baris tab detail. */
+@media (max-width: 360px) {
+  .pvl-detail-toolbar.mkt-detail-toolbar .segmented-tabs {
+    gap: 2px;
+  }
+
+  .pvl-detail-toolbar.mkt-detail-toolbar .segmented-tab {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+
+  .segmented-tab-name {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 330px) {
+  .pvl-detail-toolbar.mkt-detail-toolbar .segmented-tab {
+    font-size: 11.5px;
+  }
+
+  .segmented-tabs.is-counts {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .segmented-tabs.is-counts .segmented-tab {
+    padding: 0;
+  }
+
+  .pvl-detail-page .pvl-detail-toolbar .sticky-back-button {
+    --sticky-back-size: 34px;
   }
 }
 

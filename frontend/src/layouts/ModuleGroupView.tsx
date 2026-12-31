@@ -62,6 +62,7 @@ export function ModuleGroupView({ group }: { group: ModuleGroup }) {
       ) : (
         <>
           <ModuleSearchBox
+            backPath="/"
             value={searchText}
             onChange={setSearchText}
             placeholder={`Search ${group.name} menu, e.g. ${group.searchExample}`}

@@ -44,16 +44,19 @@ export function UserPicker({ onPick }: { onPick: (user: AccessUser) => void }) {
 
   return (
     <>
-      <label className="dialog-field">
-        Find a user
-        <input
-          type="search"
-          placeholder="Name or username"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          autoFocus
-        />
-      </label>
+      {/* Kotak cari tetap di atas saat daftar user digulung. */}
+      <div className="dialog-sticky-search">
+        <label className="dialog-field">
+          Find a user
+          <input
+            type="search"
+            placeholder="Name or username"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            autoFocus
+          />
+        </label>
+      </div>
 
       {error ? (
         <p className="alert alert-error">{error}</p>

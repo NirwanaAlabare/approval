@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 
-import { PlusIcon, XIcon } from '@/components/icons'
+import { CheckIcon, PlusIcon, SearchIcon, XIcon } from '@/components/icons'
 import { getInitialsOfName } from '@/lib/getInitialsOfName'
 
 import { avatarColorOf } from '../avatarColors'
@@ -14,9 +14,6 @@ import { UserPicker } from './UserPicker'
 const MENU_NOTES: Record<string, string> = {
   [MENU_USER_ROLE]: 'Can turn menus on or off for every user',
 }
-
-/** Kotak cari menu baru muncul kalau menunya sudah sebanyak ini. */
-const MENU_SEARCH_FROM = 8
 
 interface UserMenusDialogProperties {
   /** User yang diubah menunya; null = "Add user": pilih user dulu. */
@@ -34,6 +31,7 @@ interface UserMenusDialogProperties {
 /**
  * Kotak nyala/mati menu untuk satu user, per grup (Finance, Settings, ...), seperti Manage User Role di AP.
  * Kepala navy berisi user dan berapa menu yang menyala; lewat "Add user" kotak ini mulai dengan memilih user.
+ * Menu bisa dicari, dan tiap grup punya saklar sendiri untuk menyalakan atau mematikan semua menunya sekaligus.
  */
 export function UserMenusDialog({
   user: givenUser,
@@ -48,6 +46,7 @@ export function UserMenusDialog({
   const [user, setUser] = useState<AccessUser | null>(givenUser)
   const [chosenMenus, setChosenMenus] = useState<string[]>(givenUser?.menus ?? [])
   const [menuSearch, setMenuSearch] = useState('')
+  const menuSearchInput = useRef<HTMLInputElement>(null)
   useEscapeKey(onClose, isSaving)
 
   const isAdding = givenUser === null
@@ -69,13 +68,20 @@ export function UserMenusDialog({
     ? menus.filter((menu) => `${menu.name} ${menu.group} ${menu.key}`.toLowerCase().includes(searchWords))
     : menus
 
-  /** "All on" dan "All off" hanya mengubah menu yang sedang tampil (hasil cari). */
-  function switchShownMenus(turnOn: boolean) {
-    const shownKeys = shownMenus.map((menu) => menu.key)
+  /** Nyalakan atau matikan banyak menu sekaligus ("All on", "All off", saklar grup). */
+  function switchMenus(menuKeys: string[], turnOn: boolean) {
     setChosenMenus((previous) =>
       turnOn
-        ? [...previous, ...shownKeys.filter((key) => !previous.includes(key))]
-        : previous.filter((key) => !shownKeys.includes(key)),
+        ? [...previous, ...menuKeys.filter((key) => !previous.includes(key))]
+        : previous.filter((key) => !menuKeys.includes(key)),
+    )
+  }
+
+  /** "All on" dan "All off" hanya mengubah menu yang sedang tampil (hasil cari). */
+  function switchShownMenus(turnOn: boolean) {
+    switchMenus(
+      shownMenus.map((menu) => menu.key),
+      turnOn,
     )
   }
 
@@ -153,27 +159,57 @@ export function UserMenusDialog({
             </header>
 
             <div className="user-menus-body">
-              <div className="menu-switch-toolbar">
-                <span>Turn on the menus this user can open.</span>
-                <button type="button" onClick={() => switchShownMenus(true)} disabled={isSaving}>
-                  All on
-                </button>
-                <button type="button" onClick={() => switchShownMenus(false)} disabled={isSaving}>
-                  All off
-                </button>
-              </div>
-
-              {menus.length >= MENU_SEARCH_FROM && (
-                <label className="dialog-field menu-switch-search">
+              {/* Kotak cari tetap di atas saat daftar menu digulung. */}
+              <div className="dialog-sticky-search">
+                <label className="menu-switch-search">
+                  <SearchIcon size={17} />
                   <input
+                    ref={menuSearchInput}
                     type="search"
-                    placeholder="Search menu"
+                    placeholder="Search menu or group"
                     aria-label="Search menu"
                     value={menuSearch}
                     onChange={(event) => setMenuSearch(event.target.value)}
                   />
+                  {menuSearch && (
+                    <button
+                      type="button"
+                      className="menu-switch-search-clear"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setMenuSearch('')
+                        menuSearchInput.current?.focus()
+                      }}
+                    >
+                      <XIcon size={13} />
+                    </button>
+                  )}
                 </label>
-              )}
+              </div>
+
+              <div className="menu-switch-toolbar">
+                <span>
+                  {searchWords ? 'Only the menus found below change.' : 'Turn on the menus this user can open.'}
+                </span>
+                <button
+                  type="button"
+                  className="menu-switch-all-on"
+                  onClick={() => switchShownMenus(true)}
+                  disabled={isSaving}
+                >
+                  <CheckIcon size={14} />
+                  All on
+                </button>
+                <button
+                  type="button"
+                  className="menu-switch-all-off"
+                  onClick={() => switchShownMenus(false)}
+                  disabled={isSaving}
+                >
+                  <XIcon size={14} />
+                  All off
+                </button>
+              </div>
 
               {shownMenus.length === 0 ? (
                 <p className="user-picker-note">No menu matches “{menuSearch.trim()}”.</p>
@@ -183,6 +219,7 @@ export function UserMenusDialog({
                     const groupLook = lookOfGroup(looks, group)
                     const GroupIcon = groupLook.icon
                     const onInGroup = groupMenuList.filter((menu) => chosenMenus.includes(menu.key)).length
+                    const allInGroupAreOn = onInGroup === groupMenuList.length
                     return (
                       <fieldset key={group} className="menu-switch-group" style={lookStyle(groupLook)}>
                         <legend>
@@ -193,6 +230,21 @@ export function UserMenusDialog({
                           <small>
                             {onInGroup} of {groupMenuList.length} on
                           </small>
+                          {/* Tombol teks: bilang langsung apa yang terjadi, supaya tidak tertukar dengan saklar menu. */}
+                          <button
+                            type="button"
+                            className={allInGroupAreOn ? 'group-action is-turn-off' : 'group-action'}
+                            aria-label={`${allInGroupAreOn ? 'Turn off' : 'Turn on'} all ${group} menus${searchWords ? ' found' : ''}`}
+                            onClick={() =>
+                              switchMenus(
+                                groupMenuList.map((menu) => menu.key),
+                                !allInGroupAreOn,
+                              )
+                            }
+                            disabled={isSaving}
+                          >
+                            {allInGroupAreOn ? 'Turn all off' : 'Turn all on'}
+                          </button>
                         </legend>
                         {groupMenuList.map((menu) => {
                           const isOn = chosenMenus.includes(menu.key)

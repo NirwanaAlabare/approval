@@ -2,8 +2,7 @@ import { use, useRef, useState, type ReactNode } from 'react'
 
 import { BackLink, StickyBackLink } from '@/components/BackLink'
 import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
-import { keepSearchResultsInView } from '@/lib/stickySearchBar'
-import { useStuckClass } from '@/lib/useStuckClass'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import { QueueBackPathContext, useApprovalQueueDefinition } from '../approvalQueues'
 import { pluralize } from '../formatters'
@@ -85,6 +84,8 @@ export function ApprovalQueueList({
   const backPath = use(QueueBackPathContext)
   const searchBar = useRef<HTMLDivElement>(null)
   useStuckClass(searchBar)
+  // Mengetik di kotak cari saat bar menempel: bar tetap menempel, banner navy tidak muncul lagi.
+  useKeepStuckWhenChanged(searchBar, searchText)
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -114,10 +115,7 @@ export function ApprovalQueueList({
             placeholder={`Search ${queue.shortName} or creator`}
             aria-label={`Search ${queue.shortName} number, description or creator`}
             value={searchText}
-            onChange={(event) => {
-              onChangeSearchText(event.target.value)
-              keepSearchResultsInView(searchBar.current)
-            }}
+            onChange={(event) => onChangeSearchText(event.target.value)}
           />
           <button
             type="button"

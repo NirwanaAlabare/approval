@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { StickyBackButton } from '@/components/BackLink'
-import { ArrowLeftIcon, CalendarIcon, CheckIcon, FileTextIcon, SearchIcon, UndoIcon, XIcon } from '@/components/icons'
+import { BackButton, StickyBackButton } from '@/components/BackLink'
+import { CalendarIcon, CheckIcon, FileTextIcon, SearchIcon, UndoIcon, XIcon } from '@/components/icons'
 import {
   formatDate,
   formatDateTime,
@@ -13,7 +13,7 @@ import {
   SegmentedTabs,
   type SegmentedTab,
 } from '@/features/approval'
-import { useStuckClass } from '@/lib/useStuckClass'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import { useMarketingDetail } from '../hooks/useMarketingDetail'
 import { MARKETING_STATUS_LABELS, type MarketingApprovalDefinition } from '../marketingApprovals'
@@ -168,9 +168,12 @@ export function MarketingDocumentDetail({
   const [activeTab, setActiveTab] = useState<DetailTab>(approval.isBom ? 'materials' : 'cost-sheet')
   const [searchText, setSearchText] = useState('')
   const drawerElement = useRef<HTMLElement>(null)
-  // Di HP tab dan kotak cari menempel di bawah navbar; saat menempel tombol Back kecil muncul di kiri tab.
+  // Di HP tab dan kotak cari menempel di bawah navbar; saat menempel tombol Back kecil muncul di kiri tab. Pindah tab
+  // atau mengetik di kotak cari saat menempel tidak memunculkan lagi kartu navy di atas: bar tetap menempel.
   const toolbarElement = useRef<HTMLDivElement>(null)
   useStuckClass(toolbarElement)
+  useKeepStuckWhenChanged(toolbarElement, activeTab)
+  useKeepStuckWhenChanged(toolbarElement, searchText)
 
   useEffect(() => {
     if (isCoveredByDialog) return
@@ -463,12 +466,7 @@ export function MarketingDocumentDetail({
 
   return (
     <section className="pvl-detail-page" aria-labelledby="mkt-detail-title">
-      <button type="button" className="back-link" onClick={onClose}>
-        <span>
-          <ArrowLeftIcon size={16} />
-        </span>
-        Back
-      </button>
+      <BackButton onClick={onClose} />
 
       <header className="pvl-detail-card">
         <div className="pvl-detail-head">

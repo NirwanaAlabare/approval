@@ -3,8 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { BackLink, StickyBackLink } from '@/components/BackLink'
 import { CheckIcon, HandPressIcon, SearchIcon, SortIcon, XIcon } from '@/components/icons'
 import { pluralize } from '@/features/approval'
-import { keepSearchResultsInView } from '@/lib/stickySearchBar'
-import { useStuckClass } from '@/lib/useStuckClass'
+import { useKeepStuckWhenChanged, useStuckClass } from '@/lib/useStuckClass'
 
 import type { PurchasingApprovalDefinition } from '../purchasingApprovals'
 import type { FtrDocument, PurchasingAction } from '../types'
@@ -77,6 +76,8 @@ export function FtrQueueList({
 }: FtrQueueListProperties) {
   const searchBar = useRef<HTMLDivElement>(null)
   useStuckClass(searchBar)
+  // Mengetik di kotak cari saat bar menempel: bar tetap menempel, banner navy tidak muncul lagi.
+  useKeepStuckWhenChanged(searchBar, searchText)
   const [hintIsDismissed, setHintIsDismissed] = useState(
     () => localStorage.getItem(LONG_PRESS_HINT_STORAGE_KEY) === 'yes',
   )
@@ -105,10 +106,7 @@ export function FtrQueueList({
             placeholder="Search FTR, supplier or PO"
             aria-label={`Search ${approval.documentName} number, supplier, PO number or creator`}
             value={searchText}
-            onChange={(event) => {
-              onChangeSearchText(event.target.value)
-              keepSearchResultsInView(searchBar.current)
-            }}
+            onChange={(event) => onChangeSearchText(event.target.value)}
           />
           <button
             type="button"
